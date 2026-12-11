@@ -742,7 +742,7 @@ ${lines.join("\n\n")}`;
         ${FESTIVALS.filter(f => !solemn(f) && f[2] !== "S" ? f[0] === addDays(key, 4) && f[2] === "G" : false).map(f => `<div class="fest soon">⏳ ${esc(f[1])} in 4 days – festival video should go out now</div>`).join("")}
         ${tasks.map(t => `<div class="task">${esc(t)}</div>`).join("")}
         ${posts.length ? posts.map(p => `<div class="post ${p.status === "Posted" ? "done" : ""}"><b>${esc(p.tool)}</b> – ${esc(p.hook)}<br><span class="note">${esc(p.status)}</span> <button class="btn small" data-edit="${esc(p.id)}">Open</button></div>`).join("")
-          : `<div class="note">No video planned.</div>`}
+          : `<div class="note">No video planned.</div><button class="btn small" data-adddate="${key}">+ Add a video for this day</button>`}
       </div>`);
     }
     $("#days").innerHTML = out.join("");
@@ -881,6 +881,8 @@ ${lines.join("\n\n")}`;
         toast("Nice! Posted on all 3 and logged the time");
       }
     }
+    const ad = e.target.closest("[data-adddate]");
+    if (ad) openEditor(null, { postDate: ad.dataset.adddate, status: "Picked" });
     const fp = e.target.closest("[data-festplan]");
     if (fp) {
       const [date, name] = fp.dataset.festplan.split("|");
