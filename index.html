@@ -146,6 +146,8 @@
   table.mini { margin-top: 8px; font-size: 12px; display: block; overflow-x: auto; }
   table.mini td, table.mini th { padding: 5px 7px; font-size: 12px; }
   .numin { width: 82px; padding: 6px 8px; }
+  .logat { display: inline-block; margin-top: 4px; font-size: 13px; background: var(--accent-soft); color: var(--accent); border-radius: 6px; padding: 3px 8px; }
+  .logat.now { background: var(--warn-soft); color: var(--warn); }
   .duecard { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; margin-bottom: 8px; background: #fcfcfd; }
   .duecard.due { border-color: #f3dcb5; background: var(--warn-soft); }
   .duecard .row label { font-size: 12px; }
@@ -716,9 +718,13 @@
   const EXP_START = new Date(2026, 11, 13); // experiment day 0 = Sun 13 Dec 2026 (first video)
   const parseTimes = () => String(cfg.testTimes || "").split(/[,\s]+/).map(t => t.trim()).filter(t => /^\d{1,2}:\d{2}$/.test(t))
     .map(t => t.padStart(5, "0"));
+  function testOn(date) {
+    const d0 = new Date(date); d0.setHours(0, 0, 0, 0);
+    return !!cfg.rotate && parseTimes().length > 0 && d0 >= EXP_START;
+  }
   function postTimeFor(date) {
     const slots = parseTimes();
-    if (!cfg.rotate || !slots.length) return cfg.postTime || "19:30";
+    if (!testOn(date)) return cfg.postTime || "19:30";
     const d0 = new Date(date); d0.setHours(0, 0, 0, 0);
     const n = Math.round((d0 - EXP_START) / 86400000);
     return slots[((n % slots.length) + slots.length) % slots.length];
@@ -732,11 +738,12 @@
     const nx = ideas.find(i => i.postDate === tmr && i.status !== "Dropped");
     if (!ideas.length) { $("#today").innerHTML = ""; return; }
     $("#today").innerHTML = `<div class="todaycard">
-      <div class="lbl">Today · post at ${esc(fmtTime(postTimeFor(new Date())))}${cfg.rotate && parseTimes().length ? " (test time)" : ""}</div>
+      <div class="lbl">Today · post at ${esc(fmtTime(postTimeFor(new Date())))}${testOn(new Date()) ? " (test time)" : ""}</div>
       ${td ? `<div class="h">${esc(td.tool)}: ${esc(td.hook)}</div>
         <div class="sub">Status: ${esc(td.status)}${td.status === "Posted" ? " 🎉 Done for today" : " · post on Instagram, YouTube and Facebook, then add the link"}</div>
         <div class="row">${td.status !== "Posted" ? `<button class="btn primary" data-posted="${esc(td.id)}">Mark as posted</button>` : ""}<button class="btn" data-edit="${esc(td.id)}">Open</button></div>`
       : `<div class="h">No video planned for today</div><div class="row"><button class="btn primary" data-act="auto">Auto-fill my schedule</button></div>`}
+      ${dueOn(t).map(x => `<div class="sub">📈 Log ${x.plats} 24-hour numbers ${x.est ? "around" : "at"} <b>${esc(fmtClock(x.at))}</b> for ${esc(x.tool)}${x.at <= new Date() ? " – due now (Timing tab)" : ""}</div>`).join("")}
       ${nx ? `<div class="sub">Tomorrow: ${esc(nx.tool)} – ${esc(nx.hook)} (${esc(nx.status)})</div>` : ""}
     </div>`;
   }
@@ -766,7 +773,7 @@ ${lines.join("\n\n")}`;
 
   let calY = new Date().getFullYear(), calM = new Date().getMonth();
   function renderSchedule() {
-    $("#postTimeLbl").textContent = cfg.rotate && parseTimes().length ? "rotating test times (see Timing tab)" : fmtTime(cfg.postTime || "19:30");
+    $("#postTimeLbl").textContent = cfg.rotate && parseTimes().length ? `${fmtTime(cfg.postTime || "19:30")} until the timing test starts on ${EXP_START.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, then rotating test times (see Timing tab)` : fmtTime(cfg.postTime || "19:30");
     $("#mTitle").textContent = new Date(calY, calM, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
     const today = todayStr();
     const first = new Date(calY, calM, 1), nDays = new Date(calY, calM + 1, 0).getDate();
@@ -781,11 +788,13 @@ ${lines.join("\n\n")}`;
         if (dow === 0) tasks.push("📝 Research + send to Claude");
         if (dow === 1) tasks.push("⬇ Download videos + clips");
         if (dow === 6) tasks.push("📊 Update results");
-        tasks.push(`⏰ Post ${fmtTime(postTimeFor(day))}${cfg.rotate && parseTimes().length ? " (test)" : ""}`);
+        if (posts.length || day >= EXP_START) tasks.push(`⏰ Post ${fmtTime(postTimeFor(day))}${testOn(day) ? " (test)" : ""}`);
       }
+      dueOn(key).forEach(x => tasks.push(`📈 Log numbers ${x.est ? "~" : ""}${fmtClock(x.at)} · ${x.tool}`));
       const soon = past ? [] : FESTIVALS.filter(f => f[2] === "G" && !solemn(f) && f[0] === addDays(key, 4));
       out.push(`<div class="tile ${isToday ? "today" : ""} ${past ? "past" : ""}">
         <div class="th"><span><span class="num">${d}</span> <span class="wd">${WEEKDAYS[dow]}</span></span>${isToday ? `<span class="tbadge">Today</span>` : ""}</div>
+        ${key === ymd(EXP_START) && cfg.rotate ? `<div class="fest soon">🧪 Timing test starts</div>` : ""}
         ${festOn(key).map(f => `<div class="fest">🎉 ${esc(f[1])}</div>`).join("")}
         ${soon.map(f => `<div class="fest soon">⏳ ${esc(f[1])} in 4 days</div>`).join("")}
         ${tasks.map(t => `<div class="tk">${esc(t)}</div>`).join("")}
@@ -1085,6 +1094,30 @@ ${lines.join("\n\n")}`;
   const median = a => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
   const whenStr = d => d.toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
+  const fmtClock = d => d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  function countdown(due) {
+    const ms = due - new Date(), m = Math.round(Math.abs(ms) / 60000), h = Math.floor(m / 60), mm = m % 60;
+    const t = h ? `${h} h ${mm} min` : `${mm} min`;
+    return ms > 0 ? `in ${t}` : `overdue by ${t}`;
+  }
+  // Numbers due on a given date: logged posts (exact time) + planned videos not yet logged (estimated from their posting time)
+  function dueOn(key) {
+    const ch = Number(cfg.checkHours) || 24, out = [], seen = new Set();
+    posts.filter(p => !measured(p)).forEach(p => {
+      const d = dueAt(p); if (!d || ymd(d) !== key) return;
+      const k = p.ideaId || p.id;
+      const ex = out.find(x => x.k === k);
+      if (ex) { ex.n++; if (d < ex.at) ex.at = d; } else out.push({ k, tool: p.tool || "video", at: d, n: 1, est: false });
+      seen.add(p.ideaId);
+    });
+    ideas.filter(i => i.postDate && i.status !== "Dropped" && i.status !== "Posted" && !seen.has(i.id) && !posts.some(p => p.ideaId === i.id)).forEach(i => {
+      const [hh, mi] = postTimeFor(parseLocal(i.postDate + "T12:00")).split(":").map(Number);
+      const d = parseLocal(`${i.postDate}T${z2(hh)}:${z2(mi)}`); d.setHours(d.getHours() + ch);
+      if (ymd(d) === key) out.push({ k: i.id, tool: i.tool, at: d, n: 3, est: true });
+    });
+    return out.sort((a, b) => a.at - b.at).map(x => Object.assign(x, { plats: x.est ? "" : x.n === 1 ? "1 platform's" : `${x.n} platforms'` }));
+  }
+
   function slotOf(p) {
     const d = parseLocal(p.postedAt); if (!d) return "?";
     const mins = d.getHours() * 60 + d.getMinutes();
@@ -1130,7 +1163,8 @@ ${lines.join("\n\n")}`;
       const due = dueAt(p), isDue = due && now >= due;
       return `<div class="duecard ${isDue ? "due" : ""}">
         <div><b>${esc(p.platform)}</b> · ${esc(p.tool)}: ${esc(p.hook)}<br>
-        <span class="note">Posted ${p.postedAt ? esc(whenStr(parseLocal(p.postedAt))) : "?"} · ${isDue ? "<b>Check now</b>" : `check at ${esc(whenStr(due))}`}</span></div>
+        <span class="note">Posted ${p.postedAt ? esc(whenStr(parseLocal(p.postedAt))) : "?"}</span><br>
+        <span class="logat ${isDue ? "now" : ""}">⏰ Log numbers at <b>${due ? esc(whenStr(due)) : "?"}</b> (${Number(cfg.checkHours) || 24} h after posting) · ${due ? (isDue ? `<b>due now</b> (${esc(countdown(due))})` : esc(countdown(due))) : ""}</span></div>
         ${isDue ? `<div class="row">${["views", "likes", "comments", "shares", "saves", "follows"].map(f => `<label>${f === "follows" ? "new followers" : f}<input class="numin" type="number" min="0" data-pf="${f}" data-pid="${esc(p.id)}"></label>`).join("")}
           <button class="btn primary small" data-savepost="${esc(p.id)}">Save</button></div>` : ""}
       </div>`;
@@ -1170,15 +1204,16 @@ ${lines.join("\n\n")}`;
 
     // full log
     const all = posts.slice().sort((a, b) => b.postedAt.localeCompare(a.postedAt));
-    $("#logTable").innerHTML = `<tr><th>Posted at</th><th>Platform</th><th>Video</th><th class="num">Views</th><th class="num">Followers</th><th></th></tr>` +
+    $("#logTable").innerHTML = `<tr><th>Posted at</th><th>Numbers due</th><th>Platform</th><th>Video</th><th class="num">Views</th><th class="num">Followers</th><th></th></tr>` +
       (all.length ? all.slice(0, 40).map(p => `<tr>
         <td><input type="datetime-local" value="${esc(p.postedAt)}" data-pat="${esc(p.id)}"></td>
+        <td style="white-space:nowrap">${measured(p) ? "✔ logged" : dueAt(p) ? `${esc(whenStr(dueAt(p)))}${dueAt(p) <= new Date() ? " <b style='color:var(--warn)'>· due</b>" : ""}` : "–"}</td>
         <td>${esc(p.platform)}</td><td>${esc(p.tool)}: ${esc(p.hook)}</td>
         <td class="num"><input class="numin" type="number" min="0" value="${esc(p.views)}" data-edf="views" data-eid="${esc(p.id)}"></td>
         <td class="num"><input class="numin" type="number" min="0" value="${esc(p.follows)}" data-edf="follows" data-eid="${esc(p.id)}"></td>
         <td><button class="btn small danger" data-delpost="${esc(p.id)}">✕</button></td></tr>`).join("")
-        : `<tr><td colspan="6" class="note">No posts logged yet.</td></tr>`) +
-      (all.length > 40 ? `<tr><td colspan="6" class="note">Showing the latest 40 of ${all.length}. Everything is kept in your Google Sheet's "Posts" tab.</td></tr>` : "");
+        : `<tr><td colspan="7" class="note">No posts logged yet.</td></tr>`) +
+      (all.length > 40 ? `<tr><td colspan="7" class="note">Showing the latest 40 of ${all.length}. Everything is kept in your Google Sheet's "Posts" tab.</td></tr>` : "");
   }
 
   $("#btnLog").onclick = () => {
