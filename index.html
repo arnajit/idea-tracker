@@ -162,6 +162,16 @@
   .festrow { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: var(--card); }
   .festrow .when { font-size: 12px; color: var(--muted); }
   .kind { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: #f0f2f5; color: var(--muted); margin-left: 6px; }
+  .dropzone { display: grid; place-items: center; gap: 4px; text-align: center; border: 2px dashed var(--line); border-radius: 12px; padding: 22px 12px; cursor: pointer; background: #fcfcfd; color: var(--ink); font-size: 14px; }
+  .dropzone.over { border-color: var(--accent); background: var(--accent-soft); }
+  .upline { font-size: 13px; padding: 6px 10px; border-radius: 8px; background: #f6f7f9; margin-top: 6px; }
+  .upline.ok { background: var(--good-soft); color: var(--good); }
+  .upline.err { background: var(--bad-soft); color: var(--bad); }
+  .fgroup h4 { margin: 12px 0 6px; font-size: 14px; }
+  .frow { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; background: #fcfcfd; }
+  .frow .fi { font-size: 20px; }
+  .frow .fn { flex: 1; min-width: 0; }
+  .frow .fn b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
   .toast.show { opacity: 1; }
 </style>
@@ -180,6 +190,7 @@
     <button data-tab="schedule">Schedule</button>
     <button data-tab="timing">Timing</button>
     <button data-tab="stats">Results</button>
+    <button data-tab="files">Files</button>
   </nav>
 </header>
 
@@ -354,6 +365,45 @@
     </div>
   </section>
 
+  <!-- FILES -->
+  <section class="panel" id="p-files">
+    <div class="guide">
+      <div class="step">
+        <div class="row" style="justify-content:space-between">
+          <h3>📁 Upload files to Google Drive</h3>
+          <a id="driveLink" class="btn small" target="_blank" rel="noopener" style="display:none">Open my Drive folder ↗</a>
+        </div>
+        <p class="note" id="filesNote">Files go into a folder called <b>AI Tools Channel</b> in your Google Drive, sorted into sub-folders the tracker creates for you. Up to 20 MB per file; bigger files (long videos) are best uploaded in the Drive app straight into the same folder.</p>
+        <div id="filesOff" class="bestbox wait" style="display:none">Connect your Google Sheet first (Settings → Web app URL + access code). Uploads go through it to your Drive.</div>
+        <div class="grid2">
+          <label>Put it in<select id="upWhere">
+            <option value="Screen clips">Screen clips (for Claude)</option>
+            <option value="Finished videos">Finished videos</option>
+            <option value="__video">For a specific video…</option>
+            <option value="Logo and branding">Logo and branding</option>
+            <option value="Thumbnails and images">Thumbnails and images</option>
+            <option value="Affiliate and payments">Affiliate and payments</option>
+            <option value="Reports and analytics">Reports and analytics</option>
+            <option value="Other">Other</option>
+          </select></label>
+          <label id="upIdeaWrap" style="display:none">Which video<select id="upIdea"></select></label>
+        </div>
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="upFiles" multiple hidden>
+          <b>Tap to choose files</b><span class="note">or drag them here</span>
+          <span id="upChosen" class="note"></span>
+        </label>
+        <div class="row"><button class="btn primary" id="btnUpload">Upload</button></div>
+        <div id="upStatus"></div>
+      </div>
+      <div class="step">
+        <div class="row" style="justify-content:space-between"><h3>Your files</h3>
+          <select id="fFolder"><option value="">All folders</option></select></div>
+        <div id="fileList"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- STATS -->
   <section class="panel" id="p-stats">
     <div id="statBoxes" class="stats"></div>
@@ -512,6 +562,9 @@
     return o;
   }
   let posts = store.get(LS_POSTS, []).map(normalizePost);
+  const LS_FILES = "ait_files";
+  let files = store.get(LS_FILES, []);
+  let driveUrl = store.get("ait_drive", "");
   let editingId = null;
   const picked = new Set();
 
@@ -532,6 +585,8 @@
       if (!data.ok) throw new Error(data.error || "Sheet error");
       ideas = data.rows.map(normalize);
       if (Array.isArray(data.posts)) { posts = data.posts.map(normalizePost); store.set(LS_POSTS, posts); }
+      if (Array.isArray(data.files)) { files = data.files; store.set(LS_FILES, files); }
+      if (data.driveUrl) { driveUrl = data.driveUrl; store.set("ait_drive", driveUrl); }
       saveLocal(); render();
       setSync(queue.length ? "" : "ok", queue.length ? `${queue.length} unsynced` : "Synced with Sheet");
     } catch (e) {
@@ -829,7 +884,7 @@ ${lines.join("\n\n")}`;
         : `<tr><td colspan="4" class="note">Set "Where you found it" on each idea to see which source works best.</td></tr>`);
   }
 
-  function render() { renderIdeas(); renderPick(); renderSchedule(); renderFestivals(); renderStats(); renderTiming(); }
+  function render() { renderIdeas(); renderPick(); renderSchedule(); renderFestivals(); renderStats(); renderTiming(); renderFiles(); }
 
   // ---------- edit dialog ----------
   const form = $("#form");
@@ -1264,6 +1319,89 @@ ${csv}`;
     try { await navigator.clipboard.writeText(text); toast("Copied – paste it into Claude"); }
     catch { prompt("Copy this and paste it into Claude:", text); }
   };
+
+  // ---------- files: upload to Google Drive through the Sheet's script ----------
+  const MAX_MB = 20;
+  const fmtSize = b => b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+  const fileIcon = m => /^video/.test(m) ? "🎬" : /^image/.test(m) ? "🖼" : /pdf/.test(m) ? "📕" : /sheet|excel|csv/.test(m) ? "📊" : /audio/.test(m) ? "🎵" : "📄";
+  const safe = t => String(t).replace(/[\/\\:*?"<>|#]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  let chosen = [];
+
+  function renderFiles() {
+    if (!$("#fileList")) return;
+    $("#filesOff").style.display = connected() ? "none" : "block";
+    const dl = $("#driveLink"); if (driveUrl && connected()) { dl.href = driveUrl; dl.style.display = ""; } else dl.style.display = "none";
+    // video picker
+    const sel = $("#upIdea"), keep = sel.value;
+    sel.innerHTML = ideas.filter(i => i.status !== "Dropped").sort((a, b) => (a.postDate || "9999").localeCompare(b.postDate || "9999"))
+      .map(i => `<option value="${esc(i.id)}">${esc((i.postDate ? i.postDate.slice(5) + " · " : "") + i.tool + ": " + i.hook)}</option>`).join("");
+    if (keep) sel.value = keep;
+    // folder filter
+    const folders = [...new Set(files.map(f => f.folder))].sort();
+    const ff = $("#fFolder"), fk = ff.value;
+    ff.innerHTML = `<option value="">All folders</option>` + folders.map(f => `<option>${esc(f)}</option>`).join("");
+    ff.value = folders.includes(fk) ? fk : "";
+    const list = files.filter(f => !ff.value || f.folder === ff.value).sort((a, b) => String(b.created).localeCompare(String(a.created)));
+    const groups = {}; list.forEach(f => (groups[f.folder] = groups[f.folder] || []).push(f));
+    $("#fileList").innerHTML = list.length ? Object.keys(groups).sort().map(g => `<div class="fgroup"><h4>📂 ${esc(g)}</h4>${groups[g].map(f => `
+      <div class="frow"><span class="fi">${fileIcon(f.mimeType || "")}</span>
+        <div class="fn"><b>${esc(f.name)}</b><span class="note">${esc(String(f.created).replace("T", " "))} · ${fmtSize(Number(f.size) || 0)}</span></div>
+        <a class="btn small" href="${esc(f.url)}" target="_blank" rel="noopener">Open</a>
+        <button class="btn small danger" data-delfile="${esc(f.id)}">✕</button></div>`).join("")}</div>`).join("")
+      : `<div class="note">No files yet.${connected() ? " Upload your first screen clip above." : ""}</div>`;
+  }
+
+  function setChosen(list) {
+    chosen = [...list];
+    $("#upChosen").textContent = chosen.length ? chosen.map(f => `${f.name} (${fmtSize(f.size)})`).join(", ") : "";
+  }
+  $("#upFiles").addEventListener("change", e => setChosen(e.target.files));
+  const dz = $("#dropzone");
+  ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("over"); }));
+  dz.addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files.length) setChosen(e.dataTransfer.files); });
+  $("#upWhere").addEventListener("change", () => { $("#upIdeaWrap").style.display = $("#upWhere").value === "__video" ? "" : "none"; });
+  $("#fFolder").addEventListener("change", renderFiles);
+
+  const toBase64 = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = () => rej(r.error); r.readAsDataURL(file); });
+
+  $("#btnUpload").onclick = async () => {
+    if (!connected()) return toast("Connect your Google Sheet in Settings first");
+    if (!chosen.length) return toast("Choose at least one file");
+    let folder = $("#upWhere").value, ideaId = "";
+    if (folder === "__video") {
+      const idea = ideas.find(i => i.id === $("#upIdea").value);
+      if (!idea) return toast("Choose which video");
+      ideaId = idea.id;
+      folder = "Videos/" + safe(`${idea.postDate || "no date"} ${idea.tool}`);
+    }
+    const box = $("#upStatus"); box.innerHTML = "";
+    $("#btnUpload").disabled = true;
+    for (const f of chosen) {
+      const line = document.createElement("div"); line.className = "upline"; box.appendChild(line);
+      if (f.size > MAX_MB * 1048576) { line.className = "upline err"; line.textContent = `✕ ${f.name}: bigger than ${MAX_MB} MB. Upload it in the Google Drive app into the "AI Tools Channel" folder instead.`; continue; }
+      line.textContent = `⏳ Uploading ${f.name}…`;
+      try {
+        const data = await toBase64(f);
+        const r = await post("upload", { name: f.name, mimeType: f.type || "application/octet-stream", data, folder, ideaId });
+        if (r.file) { files.push(r.file); store.set(LS_FILES, files); }
+        line.className = "upline ok"; line.textContent = `✔ ${f.name} → ${folder.replace("Videos/", "Videos › ")}`;
+      } catch (e) {
+        line.className = "upline err"; line.textContent = `✕ ${f.name}: ${e.message || "upload failed"}`;
+      }
+    }
+    $("#btnUpload").disabled = false;
+    setChosen([]); $("#upFiles").value = "";
+    renderFiles(); if (!driveUrl) loadRemote();
+  };
+
+  document.addEventListener("click", async e => {
+    const df = e.target.closest("[data-delfile]"); if (!df) return;
+    const f = files.find(x => x.id === df.dataset.delfile);
+    if (!f || !confirm(`Move "${f.name}" to the Drive bin?`)) return;
+    try { await post("deleteFile", { id: f.id }); files = files.filter(x => x.id !== f.id); store.set(LS_FILES, files); renderFiles(); toast("Moved to Drive bin"); }
+    catch (err) { toast("Couldn't remove it: " + (err.message || "error")); }
+  });
 
   // ---------- init ----------
   fillSelect($("#fStatus"), STATUSES, true);
