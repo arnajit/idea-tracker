@@ -125,6 +125,11 @@
   .slotchips { display: flex; gap: 6px; flex-wrap: wrap; }
   .slotchip { font-size: 13px; padding: 4px 10px; border-radius: 99px; background: #f0f2f5; }
   .slotchip.on { background: var(--accent); color: #fff; font-weight: 700; }
+  .fest { font-size: 12px; color: #9d174d; background: #fce7f3; border-radius: 6px; padding: 4px 8px; }
+  .fest.soon { color: #5b21b6; background: #ede9fe; }
+  .festrow { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: var(--card); }
+  .festrow .when { font-size: 12px; color: var(--muted); }
+  .kind { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: #f0f2f5; color: var(--muted); margin-left: 6px; }
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
   .toast.show { opacity: 1; }
 </style>
@@ -258,7 +263,13 @@
       <button class="btn primary" id="btnAuto">Auto-fill empty days</button>
       <span class="note">Fills each empty day with your best-scoring idea that has no post date yet (Picked, Sent to Claude or Video ready). Posting time: <b id="postTimeLbl"></b>.</span>
     </div>
+    <div id="festUpcoming"></div>
     <div id="days" class="days"></div>
+    <details class="step" style="margin-top:14px">
+      <summary style="cursor:pointer;font-weight:600">📅 All Indian holidays and festivals, Dec 2026 – Dec 2027</summary>
+      <p class="note">From the Government of India's 2027 holiday list (DoPT, 16 July 2026) plus popular special days. Eid, Bakrid, Muharram and Milad-un-Nabi depend on the moon and can move by a day. Post festival videos 3–7 days before the day, when people search for them.</p>
+      <div class="tablewrap"><table id="festTable"></table></div>
+    </details>
   </section>
 
   <!-- TIMING -->
@@ -583,6 +594,82 @@
     renderToday();
   }
 
+  // ---------- Indian holidays & festivals (Dec 2026 – Dec 2027) ----------
+  // Source: Govt of India DoPT holiday list 2027 (16 Jul 2026): G = gazetted, R = restricted/optional; S = popular special day.
+  // Moon-based dates (Eid, Bakrid, Muharram, Milad-un-Nabi) may shift by a day.
+  const FESTIVALS = [
+    ["2026-12-24", "Christmas Eve", "R", "Last-minute Christmas cards and wishes with AI"],
+    ["2026-12-25", "Christmas", "G", "Christmas photo / greeting video with AI"],
+    ["2026-12-31", "New Year's Eve", "S", "New Year greeting card or video in 1 minute"],
+    ["2027-01-01", "New Year's Day", "R", "AI tools to learn a new skill in 2027"],
+    ["2027-01-13", "Lohri", "S", "Lohri wishes video with AI (Punjabi voice)"],
+    ["2027-01-14", "Makar Sankranti / Magha Bihu", "R", "Sankranti greeting in your language with AI voice"],
+    ["2027-01-15", "Pongal · Guru Gobind Singh Jayanti", "R", "Pongal wishes in Tamil with AI voice"],
+    ["2027-01-26", "Republic Day", "G", "Republic Day tricolour video or poster with AI"],
+    ["2027-02-11", "Basant Panchami (Saraswati Puja)", "R", "AI study tools for students (exam season)"],
+    ["2027-02-14", "Valentine's Day", "S", "AI love song or letter for your partner"],
+    ["2027-02-19", "Shivaji Jayanti", "R", "Shivaji Jayanti tribute video with AI"],
+    ["2027-03-06", "Maha Shivratri", "R", "Devotional greeting video with AI"],
+    ["2027-03-08", "International Women's Day", "S", "AI tools for women entrepreneurs"],
+    ["2027-03-10", "Id-ul-Fitr (Eid)", "G", "Eid Mubarak greeting video with AI (date may shift)"],
+    ["2027-03-22", "Holika Dahan", "R", "Holi greeting videos – post before this"],
+    ["2027-03-23", "Holi", "G", "Holi colour photo edit / Holi wishes video with AI"],
+    ["2027-03-26", "Good Friday", "G", "Solemn day – no celebratory content"],
+    ["2027-03-28", "Easter", "R", "Easter greeting with AI"],
+    ["2027-04-07", "Ugadi / Gudi Padwa / Chaitra Navratri begins", "R", "New-year goals plan with AI (Gamma)"],
+    ["2027-04-14", "Vaisakhi / Vishu / Tamil New Year · Ambedkar Jayanti", "R", "Regional new-year wishes with AI voice"],
+    ["2027-04-15", "Ram Navami · Bengali New Year / Bohag Bihu", "G", "Ram Navami greeting video with AI"],
+    ["2027-04-19", "Mahavir Jayanti", "G", "Mahavir Jayanti greeting"],
+    ["2027-05-09", "Mother's Day", "S", "AI song or video for Mom"],
+    ["2027-05-17", "Id-ul-Zuha (Bakrid)", "G", "Eid al-Adha greeting with AI (date may shift)"],
+    ["2027-05-20", "Buddha Purnima", "G", "Buddha Purnima greeting"],
+    ["2027-06-16", "Muharram", "G", "Day of mourning – no celebratory content"],
+    ["2027-06-20", "Father's Day", "S", "AI video for Dad from old photos"],
+    ["2027-07-05", "Rath Yatra", "R", "Rath Yatra greeting"],
+    ["2027-08-01", "Friendship Day", "S", "AI friendship song / memory video"],
+    ["2027-08-15", "Independence Day · Milad-un-Nabi · Parsi New Year", "G", "Independence Day tricolour video with AI"],
+    ["2027-08-17", "Raksha Bandhan", "R", "Rakhi message video for your sibling with AI"],
+    ["2027-08-25", "Janmashtami", "G", "Janmashtami greeting / Krishna-themed AI art"],
+    ["2027-09-04", "Ganesh Chaturthi", "R", "Ganpati invite card or greeting video with AI"],
+    ["2027-09-05", "Teachers' Day", "S", "Thank-you video for your teacher with AI"],
+    ["2027-09-12", "Onam", "R", "Onam wishes in Malayalam with AI voice"],
+    ["2027-09-30", "Sharad Navratri begins", "S", "Navratri / Garba greeting series"],
+    ["2027-10-02", "Gandhi Jayanti", "G", "Gandhi Jayanti tribute video"],
+    ["2027-10-06", "Durga Puja (Saptami)", "R", "Durga Puja greeting with AI"],
+    ["2027-10-09", "Dussehra", "G", "Dussehra wishes video with AI"],
+    ["2027-10-18", "Karwa Chauth", "R", "Karwa Chauth wishes with AI"],
+    ["2027-10-28", "Naraka Chaturdasi (Choti Diwali)", "R", "Diwali shop-offer ads – post 1–2 weeks before"],
+    ["2027-10-29", "Diwali", "G", "Biggest season: Diwali greetings, shop offer ads, AI diya art"],
+    ["2027-10-30", "Govardhan Puja", "R", "Govardhan Puja greeting"],
+    ["2027-10-31", "Bhai Dooj", "R", "Bhai Dooj video for your sibling with AI"],
+    ["2027-11-04", "Chhath Puja", "R", "Chhath Puja greeting in Bhojpuri with AI voice"],
+    ["2027-11-14", "Guru Nanak Jayanti · Children's Day", "G", "Gurpurab greeting / AI tools for kids' learning"],
+    ["2027-12-24", "Christmas Eve", "R", "Christmas cards and wishes with AI"],
+    ["2027-12-25", "Christmas", "G", "Christmas greeting video with AI"],
+    ["2027-12-31", "New Year's Eve", "S", "New Year 2028 greeting card with AI"]
+  ];
+  const KIND = { G: "National holiday", R: "Optional holiday", S: "Special day" };
+  const festOn = key => FESTIVALS.filter(f => f[0] === key);
+  const dayLabel = key => { const [Y, M, D] = key.split("-").map(Number); return new Date(Y, M - 1, D).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }); };
+  const addDays = (key, n) => { const [Y, M, D] = key.split("-").map(Number); const d = new Date(Y, M - 1, D); d.setDate(d.getDate() + n); return ymd(d); };
+  const solemn = f => /no celebratory/.test(f[3]);
+
+  function renderFestivals() {
+    const t = todayStr(), until = addDays(t, 60);
+    const up = FESTIVALS.filter(f => f[0] >= t && f[0] <= until);
+    $("#festUpcoming").innerHTML = `<div class="step" style="margin-bottom:12px"><h3>🎉 Festivals in the next 60 days</h3>
+      ${up.length ? up.map(f => {
+        const planned = ideas.some(i => String(i.notes || "").split("\n").some(l => l.trim() === "Festival: " + f[1]));
+        const days = Math.round((new Date(f[0] + "T00:00") - new Date(t + "T00:00")) / 86400000);
+        return `<div class="festrow"><div><b>${esc(f[1])}</b><span class="kind">${KIND[f[2]]}</span><br>
+          <span class="when">${esc(dayLabel(f[0]))} · in ${days} day${days === 1 ? "" : "s"}${solemn(f) ? "" : ` · post your video by ${esc(dayLabel(addDays(f[0], -3)).replace(/, \d{4}$/, ""))}`}</span><br>
+          <span class="note">💡 ${esc(f[3])}</span></div>
+          ${solemn(f) ? "" : planned ? `<span class="pill score-hi">Planned ✓</span>` : `<button class="btn small" data-festplan="${esc(f[0])}|${esc(f[1])}">+ Plan a video</button>`}</div>`;
+      }).join("") : `<div class="note">No festivals in the next 60 days.</div>`}</div>`;
+    $("#festTable").innerHTML = `<tr><th>Date</th><th>Holiday / festival</th><th>Type</th><th>Content idea</th></tr>` +
+      FESTIVALS.map(f => `<tr style="${f[0] < t ? "opacity:.45" : ""}"><td style="white-space:nowrap">${esc(dayLabel(f[0]))}</td><td>${esc(f[1])}</td><td>${KIND[f[2]]}</td><td>${esc(f[3])}</td></tr>`).join("");
+  }
+
   // ---------- posting time (fixed, or rotating test times) ----------
   const EXP_START = new Date(2026, 11, 13); // experiment day 0 = Sun 13 Dec 2026 (first video)
   const parseTimes = () => String(cfg.testTimes || "").split(/[,\s]+/).map(t => t.trim()).filter(t => /^\d{1,2}:\d{2}$/.test(t))
@@ -651,6 +738,8 @@ ${lines.join("\n\n")}`;
       tasks.push(`Post at ${fmtTime(postTimeFor(day))}${cfg.rotate && parseTimes().length ? " (test)" : ""} + log it + reply to comments (10 min)`);
       out.push(`<div class="day ${d === 0 ? "today" : ""}">
         <h3>${day.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}${d === 0 ? " · Today" : ""}</h3>
+        ${festOn(key).map(f => `<div class="fest">🎉 ${esc(f[1])}</div>`).join("")}
+        ${FESTIVALS.filter(f => !solemn(f) && f[2] !== "S" ? f[0] === addDays(key, 4) && f[2] === "G" : false).map(f => `<div class="fest soon">⏳ ${esc(f[1])} in 4 days – festival video should go out now</div>`).join("")}
         ${tasks.map(t => `<div class="task">${esc(t)}</div>`).join("")}
         ${posts.length ? posts.map(p => `<div class="post ${p.status === "Posted" ? "done" : ""}"><b>${esc(p.tool)}</b> – ${esc(p.hook)}<br><span class="note">${esc(p.status)}</span> <button class="btn small" data-edit="${esc(p.id)}">Open</button></div>`).join("")
           : `<div class="note">No video planned.</div>`}
@@ -680,7 +769,7 @@ ${lines.join("\n\n")}`;
         : `<tr><td colspan="4" class="note">Set "Where you found it" on each idea to see which source works best.</td></tr>`);
   }
 
-  function render() { renderIdeas(); renderPick(); renderSchedule(); renderStats(); renderTiming(); }
+  function render() { renderIdeas(); renderPick(); renderSchedule(); renderFestivals(); renderStats(); renderTiming(); }
 
   // ---------- edit dialog ----------
   const form = $("#form");
@@ -744,9 +833,9 @@ ${lines.join("\n\n")}`;
     if (fromBoxes && useChecks && !editingId) form.elements.type.value = Number(form.elements.money.value) <= 2 ? TYPES[1] : TYPES[0];
   }
 
-  function openEditor(id) {
+  function openEditor(id, prefill) {
     editingId = id || null;
-    const i = id ? ideas.find(x => x.id === id) : normalize({ type: TYPES[0], affiliate: AFFILIATE[1] });
+    const i = id ? ideas.find(x => x.id === id) : normalize(Object.assign({ type: TYPES[0], affiliate: AFFILIATE[1] }, prefill || {}));
     $("#dlgTitle").textContent = id ? "Edit idea" : "Check a new tool";
     $("#btnDelete").style.visibility = id ? "visible" : "hidden";
     FIELDS.forEach(f => {
@@ -791,6 +880,12 @@ ${lines.join("\n\n")}`;
         logPosts(i, nowLocal(), PLATFORMS);
         toast("Nice! Posted on all 3 and logged the time");
       }
+    }
+    const fp = e.target.closest("[data-festplan]");
+    if (fp) {
+      const [date, name] = fp.dataset.festplan.split("|");
+      const f = FESTIVALS.find(x => x[0] === date && x[1] === name);
+      openEditor(null, { hook: f ? f[3] : name, postDate: addDays(date, -3), status: "Picked", notes: "Festival: " + name, source: "Other" });
     }
     const act = e.target.closest("[data-act]");
     if (act) ({ holiday: () => $("#btnHoliday").click(), starter: () => $("#btnStarter").click(), new: () => openEditor(), auto: () => $("#btnAuto").click() })[act.dataset.act]();
