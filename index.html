@@ -390,7 +390,7 @@
     <div class="row">
       <button type="button" class="btn" id="btnExport">Export CSV</button>
       <button type="button" class="btn" id="btnStarter">Add 10 starter ideas</button>
-      <button type="button" class="btn" id="btnHoliday">Add holiday calendar (14 Dec – 4 Jan)</button>
+      <button type="button" class="btn" id="btnHoliday">Add holiday calendar (13 Dec – 3 Jan)</button>
     </div>
     <div class="row" style="justify-content:flex-end">
       <button type="button" class="btn" id="btnSetCancel">Cancel</button>
@@ -584,7 +584,7 @@
   }
 
   // ---------- posting time (fixed, or rotating test times) ----------
-  const EXP_START = new Date(2026, 11, 14); // experiment day 0 = 14 Dec 2026 (first video)
+  const EXP_START = new Date(2026, 11, 13); // experiment day 0 = Sun 13 Dec 2026 (first video)
   const parseTimes = () => String(cfg.testTimes || "").split(/[,\s]+/).map(t => t.trim()).filter(t => /^\d{1,2}:\d{2}$/.test(t))
     .map(t => t.padStart(5, "0"));
   function postTimeFor(date) {
@@ -888,38 +888,42 @@ ${lines.join("\n\n")}`;
     const IV = "https://invideo.io", EL = "https://elevenlabs.io", GA = "https://gamma.app";
     // [date, tool, url, hook, type, audience, affiliate?]
     const H = [
-      ["2026-12-14", "InVideo", IV, "This AI makes a full YouTube video from one line of text", A, "creators, small businesses", 1],
-      ["2026-12-15", "ElevenLabs", EL, "Santa's voice message for your kids, in Hindi", A, "parents", 1],
-      ["2026-12-16", "Gamma", GA, "A Christmas party invite website in 1 minute", A, "everyone", 1],
-      ["2026-12-17", "NotebookLM", "https://notebooklm.google.com", "Turn any PDF into a podcast, free", V, "students", 0],
-      ["2026-12-18", "InVideo", IV, "Your shop's Christmas sale ad in 2 minutes", A, "shop owners", 1],
-      ["2026-12-19", "3 free tools", "", "3 free AI tools to make Christmas cards", L, "everyone", 0],
-      ["2026-12-20", "ElevenLabs (music)", EL, "Make your own Christmas song with AI", A, "creators", 1],
-      ["2026-12-21", "ElevenLabs vs free voices", EL, "Free vs paid AI voice: can you hear the difference?", C, "creators", 1],
-      ["2026-12-22", "InVideo", IV, "A personal Christmas video for every customer", A, "shop owners", 1],
-      ["2026-12-23", "Gamma", GA, "Office Christmas party slides in 60 seconds", A, "office workers", 1],
-      ["2026-12-24", "3 tools", "", "Last-minute Christmas: 3 AI tools for cards, wishes and gifts", L, "everyone", 0],
-      ["2026-12-25", "Free image tool", "", "Put yourself in a Christmas photo with AI, free", V, "everyone", 0],
-      ["2026-12-26", "InVideo", IV, "Turn your 2026 photos into a year-recap video", A, "everyone", 1],
-      ["2026-12-27", "5 tools", "", "5 AI tools that blew up in 2026", L, "everyone", 0],
-      ["2026-12-28", "ElevenLabs", EL, "Send a New Year wish in 5 languages, in your own voice", A, "everyone", 1],
-      ["2026-12-29", "Gamma", GA, "Your 2027 goals as a beautiful plan in 60 seconds", A, "students, professionals", 1],
-      ["2026-12-30", "InVideo", IV, "Your shop's New Year offer ad in 2 minutes", A, "shop owners", 1],
-      ["2026-12-31", "Free tools", "", "A New Year greeting card with AI in 1 minute, free", V, "everyone", 0],
-      ["2027-01-01", "3 tools", "", "3 AI tools to learn a new skill in 2027", L, "students, professionals", 0],
-      ["2027-01-02", "Gamma", GA, "A website for your business in 1 minute, no coding", A, "small businesses", 1],
-      ["2027-01-03", "InVideo vs others", IV, "Free vs paid: which AI video tool is worth it in 2027?", C, "creators", 1],
-      ["2027-01-04", "5 tools", "", "5 AI tools every shop owner should use in 2027", L, "shop owners", 1]
+      ["2026-12-13", "InVideo", IV, "This AI makes a full YouTube video from one line of text", A, "creators, small businesses", 1],
+      ["2026-12-14", "ElevenLabs", EL, "Santa's voice message for your kids, in Hindi", A, "parents", 1],
+      ["2026-12-15", "Gamma", GA, "A Christmas party invite website in 1 minute", A, "everyone", 1],
+      ["2026-12-16", "NotebookLM", "https://notebooklm.google.com", "Turn any PDF into a podcast, free", V, "students", 0],
+      ["2026-12-17", "InVideo", IV, "Your shop's Christmas sale ad in 2 minutes", A, "shop owners", 1],
+      ["2026-12-18", "3 free tools", "", "3 free AI tools to make Christmas cards", L, "everyone", 0],
+      ["2026-12-19", "ElevenLabs (music)", EL, "Make your own Christmas song with AI", A, "creators", 1],
+      ["2026-12-20", "ElevenLabs vs free voices", EL, "Free vs paid AI voice: can you hear the difference?", C, "creators", 1],
+      ["2026-12-21", "InVideo", IV, "A personal Christmas video for every customer", A, "shop owners", 1],
+      ["2026-12-22", "Gamma", GA, "Office Christmas party slides in 60 seconds", A, "office workers", 1],
+      ["2026-12-23", "3 tools", "", "Last-minute Christmas: 3 AI tools for cards, wishes and gifts", L, "everyone", 0],
+      ["2026-12-24", "Free image tool", "", "Put yourself in a Christmas photo with AI, free", V, "everyone", 0],
+      ["2026-12-25", "InVideo", IV, "Turn your 2026 photos into a year-recap video", A, "everyone", 1],
+      ["2026-12-26", "5 tools", "", "5 AI tools that blew up in 2026", L, "everyone", 0],
+      ["2026-12-27", "ElevenLabs", EL, "Send a New Year wish in 5 languages, in your own voice", A, "everyone", 1],
+      ["2026-12-28", "Gamma", GA, "Your 2027 goals as a beautiful plan in 60 seconds", A, "students, professionals", 1],
+      ["2026-12-29", "InVideo", IV, "Your shop's New Year offer ad in 2 minutes", A, "shop owners", 1],
+      ["2026-12-30", "Free tools", "", "A New Year greeting card with AI in 1 minute, free", V, "everyone", 0],
+      ["2026-12-31", "3 tools", "", "3 AI tools to learn a new skill in 2027", L, "students, professionals", 0],
+      ["2027-01-01", "Gamma", GA, "A website for your business in 1 minute, no coding", A, "small businesses", 1],
+      ["2027-01-02", "InVideo vs others", IV, "Free vs paid: which AI video tool is worth it in 2027?", C, "creators", 1],
+      ["2027-01-03", "5 tools", "", "5 AI tools every shop owner should use in 2027", L, "shop owners", 1]
     ];
-    let added = 0;
+    let added = 0, moved = 0;
     H.forEach(([postDate, tool, toolUrl, hook, type, audience, aff]) => {
-      if (ideas.some(i => i.hook === hook)) return; // don't add twice
+      const ex = ideas.find(i => i.hook === hook);
+      if (ex) { // already added: just move it to the new date if it isn't posted yet
+        if (ex.status !== "Posted" && ex.postDate !== postDate) { upsert(Object.assign({}, ex, { postDate })); moved++; }
+        return;
+      }
       upsert(normalize({ postDate, tool, toolUrl, hook, type, audience, affiliate: aff ? AFFILIATE[1] : AFFILIATE[0],
         demand: 4, wow: 4, india: 4, money: aff ? 4 : 2, status: "Picked", notes: "Holiday calendar" }));
       added++;
     });
     $("#dlgSettings").close();
-    toast(added ? `Added ${added} holiday videos with dates` : "Holiday calendar already added");
+    toast(added ? `Added ${added} holiday videos with dates` : moved ? `Moved ${moved} videos to the new dates` : "Holiday calendar already added");
   };
 
   // ---------- timing: post log, 24h cutoff, best-time analysis ----------
