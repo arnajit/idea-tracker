@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Tools Channel – Idea Tracker</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1c2330; --muted: #6b7486; --line: #e3e6ec;
+    --accent: #4f46e5; --accent-soft: #eef0ff; --good: #15803d; --good-soft: #e7f6ec;
+    --warn: #b45309; --warn-soft: #fdf3e3; --bad: #b91c1c; --bad-soft: #fdeaea;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif; background: var(--bg); color: var(--ink); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 1100px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; flex: 1; min-width: 180px; }
+  .sync { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: var(--warn-soft); color: var(--warn); white-space: nowrap; }
+  .sync.ok { background: var(--good-soft); color: var(--good); }
+  .sync.err { background: var(--bad-soft); color: var(--bad); }
+  nav { max-width: 1100px; margin: 0 auto; padding: 0 8px; display: flex; gap: 4px; overflow-x: auto; }
+  nav button { border: 0; background: none; padding: 10px 12px; font: inherit; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+  nav button.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  .panel { display: none; } .panel.active { display: block; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+  input, select, textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  textarea { width: 100%; min-height: 70px; resize: vertical; }
+  .btn { border: 1px solid var(--line); background: #fff; padding: 8px 14px; border-radius: 8px; font: inherit; cursor: pointer; color: var(--ink); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.small { padding: 4px 10px; font-size: 13px; }
+  .btn.danger { color: var(--bad); }
+  .grow { flex: 1; min-width: 160px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .card .top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+  .tool { font-weight: 700; }
+  .hook { color: var(--ink); }
+  .meta { font-size: 13px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #f0f2f5; color: var(--muted); white-space: nowrap; }
+  .pill.score-hi { background: var(--good-soft); color: var(--good); font-weight: 700; }
+  .pill.score-mid { background: var(--warn-soft); color: var(--warn); font-weight: 700; }
+  .pill.score-lo { background: var(--bad-soft); color: var(--bad); font-weight: 700; }
+  .pill.aff { background: var(--accent-soft); color: var(--accent); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 16px; background: var(--card); border: 1px dashed var(--line); border-radius: var(--radius); }
+  .days { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .day { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; min-height: 120px; display: flex; flex-direction: column; gap: 6px; }
+  .day.today { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .day h3 { margin: 0; font-size: 14px; }
+  .task { font-size: 12px; color: var(--warn); background: var(--warn-soft); border-radius: 6px; padding: 4px 8px; }
+  .post { font-size: 13px; border-left: 3px solid var(--accent); padding: 4px 8px; background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+  .post.done { border-left-color: var(--good); background: var(--good-soft); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+  .stat b { display: block; font-size: 24px; }
+  .stat span { color: var(--muted); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  th { background: #f9fafb; font-weight: 600; color: var(--muted); }
+  td.num, th.num { text-align: right; }
+  .tablewrap { overflow-x: auto; }
+  dialog { border: 0; border-radius: 16px; padding: 0; width: min(620px, 96vw); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(20,24,33,.45); }
+  .dlg { padding: 18px; display: grid; gap: 12px; max-height: 88vh; overflow-y: auto; }
+  .dlg h2 { margin: 0; font-size: 18px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+  label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  label input, label select { width: 100%; }
+  .scorebox { background: #f9fafb; border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
+  .cgroup { display: grid; gap: 4px; }
+  .cgroup .gh { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14px; color: var(--ink); }
+  .cgroup .gh .meter { flex: 0 0 90px; height: 8px; background: #e6e8ee; border-radius: 99px; overflow: hidden; margin-left: 8px; }
+  .cgroup .gh .meter i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .2s; }
+  .cgroup .gh .gs { font-size: 12px; color: var(--muted); font-weight: 400; display: flex; align-items: center; }
+  label.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--ink); padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+  label.chk:hover { background: #f0f2f5; }
+  label.chk input { margin-top: 3px; width: 17px; height: 17px; flex: none; }
+  label.chk small { color: var(--muted); margin-left: auto; white-space: nowrap; }
+  label.chk:has(input:checked) { background: var(--good-soft); }
+  .verdict { border-radius: 10px; padding: 12px 14px; display: grid; gap: 4px; }
+  .verdict .big { font-size: 22px; font-weight: 800; }
+  .verdict.hi { background: var(--good-soft); color: var(--good); }
+  .verdict.mid { background: var(--warn-soft); color: var(--warn); }
+  .verdict.lo { background: var(--bad-soft); color: var(--bad); }
+  .verdict .why { font-size: 13px; color: var(--ink); }
+  .todaycard { background: linear-gradient(135deg, #4f46e5, #6d28d9); color: #fff; border-radius: var(--radius); padding: 16px; margin-bottom: 14px; display: grid; gap: 8px; }
+  .todaycard .lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; opacity: .85; }
+  .todaycard .h { font-size: 17px; font-weight: 700; }
+  .todaycard .btn { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.35); color: #fff; }
+  .todaycard .btn.primary { background: #fff; color: var(--accent); border-color: #fff; }
+  .todaycard .sub { font-size: 13px; opacity: .9; }
+  .welcome { display: grid; gap: 10px; justify-items: center; }
+  .welcome .row { justify-content: center; }
+  .checks { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; color: var(--ink); }
+  .checks label { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 14px; }
+  pre.prompt { background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 10px; white-space: pre-wrap; font-size: 13px; max-height: 360px; overflow-y: auto; }
+  .note { font-size: 13px; color: var(--muted); }
+  .guide { display: grid; gap: 12px; }
+  .guide h2 { margin: 0 0 4px; font-size: 18px; }
+  .progress { background: var(--accent-soft); color: var(--accent); padding: 8px 14px; border-radius: 10px; font-size: 14px; white-space: nowrap; }
+  .progress b { font-size: 20px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: grid; gap: 10px; }
+  .step.warn { background: var(--warn-soft); border-color: #f3dcb5; }
+  .step h3 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .step .n { background: var(--accent); color: #fff; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 13px; }
+  .t { font-size: 12px; font-weight: 400; color: var(--muted); background: #f0f2f5; padding: 2px 8px; border-radius: 99px; }
+  .srcs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+  label.src { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); font-size: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fcfcfd; }
+  label.src input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+  label.src p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+  label.src a { color: var(--accent); font-weight: 600; }
+  label.src:has(input:checked) { background: var(--good-soft); border-color: #bfe3c9; }
+  table.mini { margin-top: 8px; font-size: 12px; display: block; overflow-x: auto; }
+  table.mini td, table.mini th { padding: 5px 7px; font-size: 12px; }
+  .numin { width: 82px; padding: 6px 8px; }
+  .duecard { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; margin-bottom: 8px; background: #fcfcfd; }
+  .duecard.due { border-color: #f3dcb5; background: var(--warn-soft); }
+  .duecard .row label { font-size: 12px; }
+  .bestbox { background: var(--good-soft); color: var(--good); border-radius: 10px; padding: 12px 14px; font-weight: 600; margin: 10px 0; }
+  .bestbox.wait { background: var(--warn-soft); color: var(--warn); }
+  .hbar { height: 10px; background: var(--accent); border-radius: 99px; min-width: 2px; }
+  .slotchips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .slotchip { font-size: 13px; padding: 4px 10px; border-radius: 99px; background: #f0f2f5; }
+  .slotchip.on { background: var(--accent); color: #fff; font-weight: 700; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>AI Tools Channel · Idea Tracker</h1>
+    <span id="sync" class="sync">Local only</span>
+    <button class="btn small" id="btnSettings">Settings</button>
+  </div>
+  <nav id="tabs">
+    <button data-tab="find">Find ideas</button>
+    <button data-tab="ideas" class="active">Ideas</button>
+    <button data-tab="claude">Send to Claude</button>
+    <button data-tab="schedule">Schedule</button>
+    <button data-tab="timing">Timing</button>
+    <button data-tab="stats">Results</button>
+  </nav>
+</header>
+
+<main>
+  <!-- FIND IDEAS -->
+  <section class="panel" id="p-find">
+    <div class="guide">
+      <div class="row" style="justify-content:space-between">
+        <div><h2>Sunday idea hunt · 40 minutes</h2>
+        <p class="note">Tick each step as you go. Ticks reset every week (<span id="weekLbl"></span>). Goal: 10 candidates in, 7 picked out.</p></div>
+        <div class="progress"><b id="progNum">0</b>/<span id="progTot">0</span> done</div>
+      </div>
+
+      <div class="step">
+        <h3><span class="n">1</span> Spot trending tools <span class="t">15 min</span></h3>
+        <p class="note">Open each source and write down every tool that shows a clear result fast: a video, a voice, slides, an image, a website. Add each one on the Ideas tab with one hook line and where you found it.</p>
+        <div class="srcs">
+          <label class="src"><input type="checkbox" data-check="s-ph">
+            <div><a href="https://www.producthunt.com/topics/artificial-intelligence" target="_blank" rel="noopener">Product Hunt – AI</a> <span class="t">4 min</span>
+            <p><b>Look at:</b> today's and this week's leaderboard.<br><b>Counts as top:</b> top 5 of the day, or a few hundred upvotes in the week.</p></div></label>
+          <label class="src"><input type="checkbox" data-check="s-taaft">
+            <div><a href="https://theresanaiforthat.com" target="_blank" rel="noopener">There's An AI For That</a> <span class="t">3 min</span>
+            <p><b>Look at:</b> the newest and most popular tools, and search by task ("video", "voice", "presentation", "resume").<br><b>Counts as top:</b> many saves and ratings for a tool released in the last few weeks.</p></div></label>
+          <label class="src"><input type="checkbox" data-check="s-yt">
+            <div><a href="https://www.youtube.com/results?search_query=new+ai+tool&sp=EgIIAw%253D%253D" target="_blank" rel="noopener">YouTube search</a> <span class="t">4 min</span>
+            <p><b>Search:</b> "new AI tool", "free AI tool", "AI tool hindi", filter to this week.<br><b>Counts as top:</b> an "outlier" – a video whose views are 10× or more the channel's subscribers. That means demand is bigger than supply.</p></div></label>
+          <label class="src"><input type="checkbox" data-check="s-ig">
+            <div><a href="https://www.instagram.com/explore/search/keyword/?q=ai%20tool" target="_blank" rel="noopener">Instagram Reels search</a> <span class="t">3 min</span>
+            <p><b>Search:</b> "AI tool", "AI website", "free AI".<br><b>Counts as top:</b> 100K+ views from an account under 50K followers, or lots of comments asking "name?" or "link?".</p></div></label>
+          <label class="src"><input type="checkbox" data-check="s-reddit">
+            <div><a href="https://www.reddit.com/r/ChatGPT/top/?t=week" target="_blank" rel="noopener">Reddit – r/ChatGPT, top this week</a> <span class="t">1 min</span>
+            <p><b>Look for:</b> posts where people ask "which tool does this?" – each one is a video idea.</p></div></label>
+        </div>
+      </div>
+
+      <div class="step">
+        <h3><span class="n">2</span> Check demand in India <span class="t">5 min</span></h3>
+        <label class="src"><input type="checkbox" data-check="trends">
+          <div><a href="https://trends.google.com/trends/explore?geo=IN&date=today%201-m" target="_blank" rel="noopener">Google Trends – India, last 30 days</a>
+          <p>Type up to 5 tool names to compare. Keep the ones with a rising line. A flat zero line means almost nobody in India searches it yet – fine for a "new tool" video, weak for a "how to" video.</p></div></label>
+      </div>
+
+      <div class="step">
+        <h3><span class="n">3</span> Check the money <span class="t">2 min per tool</span></h3>
+        <label class="src"><input type="checkbox" data-check="money">
+          <div><b>For each candidate, answer three questions:</b>
+          <p>1. Does it pay affiliates? Scroll to the tool's website footer for "Affiliate", "Partners" or "Referral", or search the <a href="https://market.partnerstack.com" target="_blank" rel="noopener">PartnerStack marketplace</a>.<br>
+          2. Is there a paid plan people would actually need (more exports, no watermark, more minutes)? Commission only comes from paid plans.<br>
+          3. Is there a free plan or free trial? Viewers try first, then upgrade.<br>
+          No affiliate program is fine for a "free viral tool" video – those bring followers, not money.</p></div></label>
+      </div>
+
+      <div class="step">
+        <h3><span class="n">4</span> Try it yourself <span class="t">2 min per tool</span></h3>
+        <label class="src"><input type="checkbox" data-check="test">
+          <div><b>Open the tool and make one thing.</b>
+          <p>If you can't get a good result in 2 minutes, your viewers won't either – skip it. If it works, screen-record that 15-second try on your phone: that's your clip for Claude, so this step does two jobs.</p></div></label>
+      </div>
+
+      <div class="step">
+        <h3><span class="n">5</span> Score and pick 7 <span class="t">5 min</span></h3>
+        <label class="src"><input type="checkbox" data-check="score">
+          <div><b>Score each idea on the Ideas tab:</b>
+          <table class="mini">
+            <tr><th></th><th>1</th><th>3</th><th>5</th></tr>
+            <tr><td>Demand</td><td>No videos, no searches</td><td>A few videos, steady</td><td>Outlier videos this week, rising trend</td></tr>
+            <tr><td>Wow factor</td><td>Result needs explaining</td><td>Clear in 15 seconds</td><td>Jaw-drop in 5 seconds</td></tr>
+            <tr><td>India fit</td><td>Paid only, English only</td><td>Free trial, general use</td><td>Free plan, Hindi, Indian use case</td></tr>
+            <tr><td>Money</td><td>No affiliate program</td><td>Affiliate, one-time %</td><td>Affiliate 30%+ or recurring, plan people need</td></tr>
+          </table>
+          <p><b>15–20:</b> make it this week. <b>11–14:</b> keep for a slow week. <b>Below 11:</b> drop.<br>
+          <b>Weekly mix of 7:</b> 3 affiliate tool demos · 2 free viral tools · 1 comparison · 1 "5 AI tools for ___" list.<br>
+          Set the 7 to <b>Picked</b>, then go to <b>Send to Claude</b>.</p></div></label>
+      </div>
+
+      <div class="step warn">
+        <h3>Skip a tool if…</h3>
+        <p class="note">it asks for a card before you can try it · results look poor or fake · it promises money, trading returns or exam leaks · it makes adult content or deepfakes of real people · its website looks like a copy of a famous brand.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- IDEAS -->
+  <section class="panel active" id="p-ideas">
+    <div class="toolbar">
+      <button class="btn primary" id="btnAdd">+ Check a new tool</button>
+      <input class="grow" id="q" placeholder="Search tool or hook…">
+      <select id="fStatus"></select>
+      <select id="fSort">
+        <option value="score">Sort: best score</option>
+        <option value="new">Sort: newest</option>
+        <option value="date">Sort: post date</option>
+      </select>
+    </div>
+    <div id="today"></div>
+    <div id="ideaList" class="cards"></div>
+  </section>
+
+  <!-- CLAUDE -->
+  <section class="panel" id="p-claude">
+    <p class="note">Tick the ideas for this week (status "Picked"), then copy the message and paste it into your Claude chat. Claude sends back the finished videos, captions, titles and descriptions.</p>
+    <div id="pickList" class="cards"></div>
+    <div class="toolbar" style="margin-top:14px">
+      <button class="btn primary" id="btnCopy">Copy message for Claude</button>
+      <button class="btn" id="btnMarkSent">Mark ticked as "Sent to Claude"</button>
+    </div>
+    <pre class="prompt" id="prompt"></pre>
+  </section>
+
+  <!-- SCHEDULE -->
+  <section class="panel" id="p-schedule">
+    <div class="toolbar">
+      <button class="btn primary" id="btnAuto">Auto-fill empty days</button>
+      <span class="note">Fills each empty day with your best-scoring idea that has no post date yet (Picked, Sent to Claude or Video ready). Posting time: <b id="postTimeLbl"></b>.</span>
+    </div>
+    <div id="days" class="days"></div>
+  </section>
+
+  <!-- TIMING -->
+  <section class="panel" id="p-timing">
+    <div class="guide">
+      <div class="step">
+        <h3>⏱ Posting-time experiment</h3>
+        <div id="expBox"></div>
+      </div>
+
+      <div class="step">
+        <h3>1 · Log a post <span class="t">right after posting</span></h3>
+        <p class="note">Tapping <b>Mark as posted</b> on the Today card logs all three platforms at the current time automatically. Use this form when you post at a different time or on one platform only.</p>
+        <div class="row">
+          <select id="logIdea" class="grow"></select>
+          <input type="datetime-local" id="logAt">
+        </div>
+        <div class="row checks">
+          <label><input type="checkbox" id="logIG" checked> Instagram</label>
+          <label><input type="checkbox" id="logYT" checked> YouTube</label>
+          <label><input type="checkbox" id="logFB" checked> Facebook</label>
+          <button class="btn primary" id="btnLog">Log post</button>
+        </div>
+      </div>
+
+      <div class="step">
+        <h3>2 · Fill in the numbers <span class="t" id="cutLbl"></span></h3>
+        <p class="note">Open each app's insights for that video at the cutoff time and copy the numbers here. Comparing every post at the same age is what makes the timing test fair.</p>
+        <div id="dueList"></div>
+      </div>
+
+      <div class="step">
+        <h3>3 · What the data says</h3>
+        <div class="row"><select id="anPlat"><option value="">All platforms</option><option>Instagram</option><option>YouTube</option><option>Facebook</option></select>
+          <button class="btn" id="btnCopyTiming">Copy data for Claude</button></div>
+        <div id="analysis"></div>
+      </div>
+
+      <div class="step">
+        <h3>Post log</h3>
+        <div class="tablewrap"><table id="logTable"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="panel" id="p-stats">
+    <div id="statBoxes" class="stats"></div>
+    <div class="tablewrap"><table id="statTable"></table></div>
+    <h3 style="margin:20px 0 8px;font-size:15px">Which sources find your winners</h3>
+    <div class="tablewrap"><table id="srcTable"></table></div>
+    <p class="note">Update views, clicks, signups and earnings every Saturday (open a card → Results). Make more videos like your top 3.</p>
+  </section>
+</main>
+
+<!-- EDIT DIALOG -->
+<dialog id="dlg">
+  <form method="dialog" class="dlg" id="form">
+    <h2 id="dlgTitle">New idea</h2>
+    <div class="grid2">
+      <label>AI tool name<input name="tool" required placeholder="e.g. InVideo"></label>
+      <label>Tool website<input name="toolUrl" placeholder="https://…"></label>
+    </div>
+    <label>Hook (first line of the video)<input name="hook" required placeholder="This AI makes a full YouTube video from one line"></label>
+    <div class="scorebox">
+      <div class="verdict" id="verdict"></div>
+      <p class="note" style="margin:0">Tick everything that's true. The checker works out the score for you.</p>
+      <div id="checker"></div>
+      <input type="hidden" name="demand"><input type="hidden" name="wow"><input type="hidden" name="india"><input type="hidden" name="money"><input type="hidden" name="checks">
+    </div>
+    <div class="grid2">
+      <label>Video type<select name="type"></select></label>
+      <label>Who it's for<input name="audience" placeholder="students, shop owners, creators…"></label>
+    </div>
+    <label>Where you found it<select name="source"></select></label>
+    <div class="grid2">
+      <label>Affiliate program<select name="affiliate"></select></label>
+      <label>Your affiliate link<input name="affLink" placeholder="paste once approved"></label>
+    </div>
+
+
+    <div class="grid2">
+      <label>Status<select name="status"></select></label>
+      <label>Post date<input type="date" name="postDate"></label>
+    </div>
+    <div class="checks">
+      <span class="note">Posted on:</span>
+      <label><input type="checkbox" name="ig"> Instagram</label>
+      <label><input type="checkbox" name="yt"> YouTube</label>
+      <label><input type="checkbox" name="fb"> Facebook</label>
+    </div>
+    <details>
+      <summary class="note" style="cursor:pointer">Results (fill on Saturdays)</summary>
+      <div class="grid2" style="margin-top:10px">
+        <label>Total views<input type="number" min="0" name="views"></label>
+        <label>Link clicks<input type="number" min="0" name="clicks"></label>
+        <label>Paid signups<input type="number" min="0" name="signups"></label>
+        <label>Earnings (₹)<input type="number" min="0" name="earnings"></label>
+      </div>
+    </details>
+    <label>Notes<textarea name="notes" placeholder="What to show, screen recording done?, ideas for the next video…"></textarea></label>
+    <div class="row" style="justify-content:space-between">
+      <button type="button" class="btn danger" id="btnDelete">Delete</button>
+      <div class="row">
+        <button type="button" class="btn" id="btnCancel">Cancel</button>
+        <button type="submit" class="btn primary" value="save">Save</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- SETTINGS DIALOG -->
+<dialog id="dlgSettings">
+  <form method="dialog" class="dlg" id="formSettings">
+    <h2>Settings</h2>
+    <p class="note">Leave the first two empty to keep ideas only in this browser. To save them to your Google Sheet, follow README.md and paste the two values from the setup here. They stay in this browser only, never in your GitHub code.</p>
+    <label>Channel name (goes into the message for Claude)<input name="channel" placeholder="e.g. AI Tools Hinglish"></label>
+    <label>Google Apps Script web app URL<input name="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <label>Secret token<input name="token" placeholder="from the setup log"></label>
+    <div class="grid2">
+      <label>Daily posting time<input type="time" name="postTime"></label>
+      <label>Days shown in Schedule<input type="number" min="7" max="42" name="days"></label>
+    </div>
+    <div class="grid2">
+      <label>Test times to rotate (24-hour, comma separated)<input name="testTimes" placeholder="12:30, 17:30, 19:30, 21:30"></label>
+      <label>Measure numbers after (hours)<input type="number" min="1" max="168" name="checkHours"></label>
+    </div>
+    <div class="checks"><label><input type="checkbox" name="rotate"> Rotate test times each day (experiment mode). Untick to always post at the daily posting time.</label></div>
+    <div class="row">
+      <button type="button" class="btn" id="btnExport">Export CSV</button>
+      <button type="button" class="btn" id="btnStarter">Add 10 starter ideas</button>
+      <button type="button" class="btn" id="btnHoliday">Add holiday calendar (14 Dec – 4 Jan)</button>
+    </div>
+    <div class="row" style="justify-content:flex-end">
+      <button type="button" class="btn" id="btnSetCancel">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------- constants ----------
+  const STATUSES = ["Idea", "Picked", "Sent to Claude", "Video ready", "Posted", "Dropped"];
+  const TYPES = ["Affiliate tool demo", "Free viral tool", "Comparison", "Tool list (\"5 AI tools for…\")"];
+  const AFFILIATE = ["No program", "Not applied", "Applied", "Approved"];
+  const SOURCES = ["Product Hunt", "There's An AI For That", "YouTube", "Instagram", "Reddit", "Google Trends", "Friend / own idea", "Other"];
+  const FIELDS = ["id","created","tool","toolUrl","hook","type","audience","affiliate","affLink",
+    "demand","wow","india","money","status","postDate","ig","yt","fb","views","clicks","signups","earnings","notes","source","checks"];
+  const NUMS = ["demand","wow","india","money","views","clicks","signups","earnings"];
+  const BOOLS = ["ig","yt","fb"];
+  const LS_DATA = "ait_ideas", LS_CFG = "ait_cfg", LS_QUEUE = "ait_queue";
+
+  // ---------- storage helpers (wrapped: storage can throw in some contexts) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+
+  // ---------- utils ----------
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const ymd = d => { const z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`; };
+  const todayStr = () => ymd(new Date());
+  const score = i => (i.demand||0) + (i.wow||0) + (i.india||0) + (i.money||0);
+  const scoreClass = s => s >= 15 ? "score-hi" : s >= 11 ? "score-mid" : "score-lo";
+  const truthy = v => v === true || v === "TRUE" || v === "true" || v === 1 || v === "1";
+  const fmt = n => Number(n || 0).toLocaleString("en-IN");
+
+  function normalize(r) {
+    const o = {};
+    FIELDS.forEach(f => { o[f] = r[f] ?? ""; });
+    NUMS.forEach(f => { o[f] = o[f] === "" ? (["demand","wow","india","money"].includes(f) ? 3 : 0) : Number(o[f]) || 0; });
+    BOOLS.forEach(f => { o[f] = truthy(o[f]); });
+    if (!STATUSES.includes(o.status)) o.status = "Idea";
+    if (!o.id) o.id = uid();
+    if (!o.created) o.created = todayStr();
+    o.postDate = String(o.postDate || "").slice(0, 10);
+    return o;
+  }
+
+  // ---------- state ----------
+  let cfg = Object.assign({ url: "", token: "", postTime: "19:30", days: 14, channel: "", testTimes: "12:30, 17:30, 19:30, 21:30", rotate: true, checkHours: 24 }, store.get(LS_CFG, {}));
+  let ideas = store.get(LS_DATA, []).map(normalize);
+  let queue = store.get(LS_QUEUE, []);
+  const LS_POSTS = "ait_posts";
+  const PFIELDS = ["id","ideaId","tool","hook","platform","postedAt","views","likes","comments","shares","saves","follows","notes"];
+  const PNUMS = ["views","likes","comments","shares","saves","follows"];
+  const PLATFORMS = ["Instagram","YouTube","Facebook"];
+  function normalizePost(r) {
+    const o = {};
+    PFIELDS.forEach(f => { o[f] = r[f] ?? ""; });
+    PNUMS.forEach(f => { o[f] = (o[f] === "" || o[f] === null) ? "" : (Number(o[f]) || 0); });
+    if (!o.id) o.id = uid();
+    o.postedAt = String(o.postedAt || "").slice(0, 16);
+    return o;
+  }
+  let posts = store.get(LS_POSTS, []).map(normalizePost);
+  let editingId = null;
+  const picked = new Set();
+
+  function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2200); }
+
+  function setSync(state, text) { const el = $("#sync"); el.className = "sync" + (state ? " " + state : ""); el.textContent = text; }
+
+  // ---------- Google Sheets sync ----------
+  const connected = () => !!(cfg.url && cfg.token);
+
+  async function loadRemote() {
+    if (!connected()) { setSync("", "Local only"); return; }
+    setSync("", "Syncing…");
+    try {
+      await flushQueue();
+      const res = await fetch(cfg.url + "?token=" + encodeURIComponent(cfg.token));
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "Sheet error");
+      ideas = data.rows.map(normalize);
+      if (Array.isArray(data.posts)) { posts = data.posts.map(normalizePost); store.set(LS_POSTS, posts); }
+      saveLocal(); render();
+      setSync(queue.length ? "" : "ok", queue.length ? `${queue.length} unsynced` : "Synced with Sheet");
+    } catch (e) {
+      setSync("err", "Sheet offline – saved here");
+      console.warn(e);
+    }
+  }
+
+  async function post(action, payload) {
+    const res = await fetch(cfg.url, { method: "POST", body: JSON.stringify(Object.assign({ token: cfg.token, action }, payload)) });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "Sheet error");
+    return data;
+  }
+
+  async function flushQueue() {
+    while (queue.length) {
+      const job = queue[0];
+      await post(job.action, job.payload);
+      queue.shift(); store.set(LS_QUEUE, queue);
+    }
+  }
+
+  async function sync(action, payload) {
+    if (!connected()) return;
+    queue.push({ action, payload }); store.set(LS_QUEUE, queue);
+    setSync("", "Syncing…");
+    try { await flushQueue(); setSync("ok", "Synced with Sheet"); }
+    catch (e) { setSync("err", `${queue.length} unsynced – will retry`); console.warn(e); }
+  }
+
+  function saveLocal() { store.set(LS_DATA, ideas); }
+
+  function upsert(idea) {
+    const i = ideas.findIndex(x => x.id === idea.id);
+    if (i >= 0) ideas[i] = idea; else ideas.push(idea);
+    saveLocal(); render(); sync("upsert", { row: idea });
+  }
+
+  function upsertPost(p) {
+    const i = posts.findIndex(x => x.id === p.id);
+    if (i >= 0) posts[i] = p; else posts.push(p);
+    store.set(LS_POSTS, posts); renderTiming(); sync("upsertPost", { row: p });
+  }
+  function removePost(id) {
+    posts = posts.filter(x => x.id !== id);
+    store.set(LS_POSTS, posts); renderTiming(); sync("deletePost", { id });
+  }
+
+  function remove(id) {
+    ideas = ideas.filter(x => x.id !== id);
+    picked.delete(id);
+    saveLocal(); render(); sync("delete", { id });
+  }
+
+  // ---------- rendering ----------
+  function fillSelect(sel, opts, withAll) {
+    sel.innerHTML = (withAll ? `<option value="">All statuses</option>` : "") + opts.map(o => `<option>${esc(o)}</option>`).join("");
+  }
+
+  function card(i, opts = {}) {
+    const s = score(i);
+    const posted = [i.ig && "IG", i.yt && "YT", i.fb && "FB"].filter(Boolean).join(" · ");
+    return `<div class="card" data-id="${esc(i.id)}">
+      <div class="top">
+        <div>${opts.pick ? `<label class="row" style="color:var(--ink)"><input type="checkbox" data-pick="${esc(i.id)}" ${picked.has(i.id) ? "checked" : ""}> <span class="tool">${esc(i.tool)}</span></label>` : `<div class="tool">${esc(i.tool)}</div>`}</div>
+        <span class="pill ${scoreClass(s)}" title="Score out of 20">${s}/20</span>
+      </div>
+      <div class="hook">${esc(i.hook)}</div>
+      <div class="meta">
+        <span class="pill">${esc(i.type)}</span>
+        ${i.audience ? `<span class="pill">${esc(i.audience)}</span>` : ""}
+        <span class="pill aff">${esc(i.affiliate)}</span>
+        ${i.postDate ? `<span class="pill">📅 ${esc(i.postDate)}</span>` : ""}
+        ${posted ? `<span class="pill">✔ ${posted}</span>` : ""}
+      </div>
+      ${opts.pick ? "" : `<div class="row">
+        <select data-status="${esc(i.id)}">${STATUSES.map(st => `<option ${st === i.status ? "selected" : ""}>${st}</option>`).join("")}</select>
+        <button class="btn small" data-edit="${esc(i.id)}">Open</button>
+      </div>`}
+    </div>`;
+  }
+
+  function renderIdeas() {
+    const q = $("#q").value.trim().toLowerCase();
+    const st = $("#fStatus").value;
+    const sort = $("#fSort").value;
+    let list = ideas.filter(i => (!st || i.status === st) && (!q || (i.tool + " " + i.hook + " " + i.audience).toLowerCase().includes(q)));
+    if (!st) list = list.filter(i => i.status !== "Dropped" || q);
+    list.sort((a, b) => sort === "new" ? b.created.localeCompare(a.created)
+      : sort === "date" ? (a.postDate || "9999").localeCompare(b.postDate || "9999")
+      : score(b) - score(a));
+    $("#ideaList").innerHTML = list.length ? list.map(i => card(i)).join("")
+      : ideas.length ? `<div class="empty">No ideas match this filter.</div>`
+      : `<div class="empty welcome"><b style="font-size:16px">Welcome! Start with one tap:</b>
+          <div class="row"><button class="btn primary" data-act="holiday">Add holiday calendar (22 videos)</button>
+          <button class="btn" data-act="starter">Add 10 starter ideas</button>
+          <button class="btn" data-act="new">Check a new tool</button></div></div>`;
+    renderToday();
+  }
+
+  // ---------- posting time (fixed, or rotating test times) ----------
+  const EXP_START = new Date(2026, 11, 14); // experiment day 0 = 14 Dec 2026 (first video)
+  const parseTimes = () => String(cfg.testTimes || "").split(/[,\s]+/).map(t => t.trim()).filter(t => /^\d{1,2}:\d{2}$/.test(t))
+    .map(t => t.padStart(5, "0"));
+  function postTimeFor(date) {
+    const slots = parseTimes();
+    if (!cfg.rotate || !slots.length) return cfg.postTime || "19:30";
+    const d0 = new Date(date); d0.setHours(0, 0, 0, 0);
+    const n = Math.round((d0 - EXP_START) / 86400000);
+    return slots[((n % slots.length) + slots.length) % slots.length];
+  }
+  const fmtTime = hhmm => { const [h, m] = hhmm.split(":").map(Number); const ap = h >= 12 ? "pm" : "am"; return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${ap}`; };
+
+  function renderToday() {
+    const t = todayStr();
+    const tm = new Date(); tm.setDate(tm.getDate() + 1); const tmr = ymd(tm);
+    const td = ideas.find(i => i.postDate === t && i.status !== "Dropped");
+    const nx = ideas.find(i => i.postDate === tmr && i.status !== "Dropped");
+    if (!ideas.length) { $("#today").innerHTML = ""; return; }
+    $("#today").innerHTML = `<div class="todaycard">
+      <div class="lbl">Today · post at ${esc(fmtTime(postTimeFor(new Date())))}${cfg.rotate && parseTimes().length ? " (test time)" : ""}</div>
+      ${td ? `<div class="h">${esc(td.tool)}: ${esc(td.hook)}</div>
+        <div class="sub">Status: ${esc(td.status)}${td.status === "Posted" ? " 🎉 Done for today" : " · post on Instagram, YouTube and Facebook, then add the link"}</div>
+        <div class="row">${td.status !== "Posted" ? `<button class="btn primary" data-posted="${esc(td.id)}">Mark as posted</button>` : ""}<button class="btn" data-edit="${esc(td.id)}">Open</button></div>`
+      : `<div class="h">No video planned for today</div><div class="row"><button class="btn primary" data-act="auto">Auto-fill my schedule</button></div>`}
+      ${nx ? `<div class="sub">Tomorrow: ${esc(nx.tool)} – ${esc(nx.hook)} (${esc(nx.status)})</div>` : ""}
+    </div>`;
+  }
+
+  function renderPick() {
+    const list = ideas.filter(i => i.status === "Picked").sort((a, b) => score(b) - score(a));
+    $("#pickList").innerHTML = list.length ? list.map(i => card(i, { pick: true })).join("")
+      : `<div class="empty">Nothing marked <b>Picked</b> yet. On the Ideas tab, set this week's best 5–7 ideas to "Picked".</div>`;
+    renderPrompt();
+  }
+
+  function renderPrompt() {
+    const list = ideas.filter(i => picked.has(i.id));
+    if (!list.length) { $("#prompt").textContent = "Tick ideas above to build the message."; return; }
+    const sorted = list.slice().sort((a, b) => (a.postDate || "9999").localeCompare(b.postDate || "9999"));
+    const lines = sorted.map((i, n) =>
+      `${n + 1}. Tool: ${i.tool}${i.toolUrl ? ` (${i.toolUrl})` : ""}${i.postDate ? `\n   Post date: ${i.postDate}` : ""}\n   Hook: ${i.hook}\n   Type: ${i.type}${i.audience ? `\n   For: ${i.audience}` : ""}\n   Affiliate link: ${i.affLink || i.affiliate === "Approved" ? "yes, I'll add it" : "not yet"}\n   Screen clip: ${n + 1}.mp4 if attached, otherwise animate it${i.notes ? `\n   Notes: ${i.notes}` : ""}`);
+    $("#prompt").textContent =
+`Make this week's videos for my AI-tools channel${cfg.channel ? ` "${cfg.channel}"` : ""}.
+Format for each: vertical 9:16, 20–40 seconds, Hinglish on-screen captions, hook in the first 2 seconds, show the result, mention what the free plan can't do, clear "TRY IT / SKIP IT" ending, call to action "Comment AI for the link". Keep the same look and colours in every video. No music (I'll add trending audio in the app).
+Also give me for each: Instagram caption + hashtags, YouTube Shorts title and description with the affiliate disclosure, and a Facebook caption.
+Screen recordings: I've attached the ones I have, named by video number (1.mp4 = video 1). Build those videos around the clip; animate the rest.
+Check each tool's current features and free plan before writing, and tell me if anything has changed.
+
+${lines.join("\n\n")}`;
+  }
+
+  function renderSchedule() {
+    $("#postTimeLbl").textContent = cfg.rotate && parseTimes().length ? "rotating test times (see Timing tab)" : fmtTime(cfg.postTime || "19:30");
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const out = [];
+    for (let d = 0; d < (Number(cfg.days) || 14); d++) {
+      const day = new Date(start); day.setDate(start.getDate() + d);
+      const key = ymd(day);
+      const dow = day.getDay();
+      const posts = ideas.filter(i => i.postDate === key && i.status !== "Dropped");
+      const tasks = [];
+      if (dow === 0) tasks.push("Research + pick ideas + send to Claude (40 min)");
+      if (dow === 1) tasks.push("Download videos, record screen clips (20 min)");
+      if (dow === 6) tasks.push("Update results in tracker (15 min)");
+      tasks.push(`Post at ${fmtTime(postTimeFor(day))}${cfg.rotate && parseTimes().length ? " (test)" : ""} + log it + reply to comments (10 min)`);
+      out.push(`<div class="day ${d === 0 ? "today" : ""}">
+        <h3>${day.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}${d === 0 ? " · Today" : ""}</h3>
+        ${tasks.map(t => `<div class="task">${esc(t)}</div>`).join("")}
+        ${posts.length ? posts.map(p => `<div class="post ${p.status === "Posted" ? "done" : ""}"><b>${esc(p.tool)}</b> – ${esc(p.hook)}<br><span class="note">${esc(p.status)}</span> <button class="btn small" data-edit="${esc(p.id)}">Open</button></div>`).join("")
+          : `<div class="note">No video planned.</div>`}
+      </div>`);
+    }
+    $("#days").innerHTML = out.join("");
+  }
+
+  function renderStats() {
+    const posted = ideas.filter(i => i.status === "Posted");
+    const sum = f => posted.reduce((a, i) => a + (Number(i[f]) || 0), 0);
+    const views = sum("views"), clicks = sum("clicks"), signups = sum("signups"), earn = sum("earnings");
+    const box = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+    $("#statBoxes").innerHTML =
+      box(posted.length, "videos posted") + box(fmt(views), "total views") + box(fmt(clicks), "link clicks") +
+      box(fmt(signups), "paid signups") + box("₹" + fmt(earn), "earnings") +
+      box(views ? (clicks / views * 100).toFixed(2) + "%" : "–", "views → clicks");
+    const rows = posted.slice().sort((a, b) => b.views - a.views);
+    $("#statTable").innerHTML = `<tr><th>Tool</th><th>Hook</th><th>Posted</th><th class="num">Views</th><th class="num">Clicks</th><th class="num">Signups</th><th class="num">₹</th></tr>` +
+      (rows.length ? rows.map(i => `<tr><td>${esc(i.tool)}</td><td>${esc(i.hook)}</td><td>${esc(i.postDate)}</td><td class="num">${fmt(i.views)}</td><td class="num">${fmt(i.clicks)}</td><td class="num">${fmt(i.signups)}</td><td class="num">${fmt(i.earnings)}</td></tr>`).join("")
+        : `<tr><td colspan="7" class="note">Results appear here once videos are marked Posted.</td></tr>`);
+    const bySrc = {};
+    posted.forEach(i => { const k = i.source || "Not set"; const s = bySrc[k] = bySrc[k] || { n: 0, views: 0, signups: 0 }; s.n++; s.views += i.views; s.signups += i.signups; });
+    const srcRows = Object.entries(bySrc).sort((a, b) => (b[1].views / b[1].n) - (a[1].views / a[1].n));
+    $("#srcTable").innerHTML = `<tr><th>Source</th><th class="num">Videos</th><th class="num">Avg views</th><th class="num">Signups</th></tr>` +
+      (srcRows.length ? srcRows.map(([k, s]) => `<tr><td>${esc(k)}</td><td class="num">${s.n}</td><td class="num">${fmt(Math.round(s.views / s.n))}</td><td class="num">${fmt(s.signups)}</td></tr>`).join("")
+        : `<tr><td colspan="4" class="note">Set "Where you found it" on each idea to see which source works best.</td></tr>`);
+  }
+
+  function render() { renderIdeas(); renderPick(); renderSchedule(); renderStats(); renderTiming(); }
+
+  // ---------- edit dialog ----------
+  const form = $("#form");
+  // ---------- idea checker: plain yes/no questions → marks out of 5 per area ----------
+  const CHECKS = {
+    demand: { name: "Demand", hint: "Are people interested?", items: [
+      ["viral", "I saw viral videos or reels about it this week", 2],
+      ["trend", "It's trending on Product Hunt or There's An AI For That", 1],
+      ["india", "Google Trends shows interest rising in India", 1] ] },
+    wow: { name: "Wow factor", hint: "Is the result impressive, fast?", items: [
+      ["5sec", "You can see the result within 5 seconds", 2],
+      ["pro", "The result looks professional, not obviously fake", 1],
+      ["2min", "I got a good result myself in under 2 minutes", 1] ] },
+    india: { name: "India fit", hint: "Will Indian viewers use it?", items: [
+      ["free", "It has a free plan or free trial (no card needed)", 2],
+      ["hindi", "It works in Hindi or other Indian languages", 1],
+      ["use", "It solves a real problem for Indian students, shops or creators", 1] ] },
+    money: { name: "Money", hint: "Can you earn from it?", items: [
+      ["aff", "It has an affiliate program I can join", 2],
+      ["big", "Commission is 30%+ or paid every month", 1],
+      ["need", "The paid plan is something people really need (no watermark, more minutes…)", 1] ] }
+  };
+  const AREAS = Object.keys(CHECKS);
+  const getChecks = () => new Set(String(form.elements.checks.value || "").split(",").filter(Boolean));
+
+  function buildChecker() {
+    $("#checker").innerHTML = AREAS.map(a => `<div class="cgroup" data-area="${a}">
+      <div class="gh"><span>${CHECKS[a].name} <span class="note" style="font-weight:400">· ${CHECKS[a].hint}</span></span>
+        <span class="gs"><span data-areascore="${a}"></span>/5<span class="meter"><i data-areabar="${a}"></i></span></span></div>
+      ${CHECKS[a].items.map(([k, label, pts]) => `<label class="chk"><input type="checkbox" class="ck" data-ck="${a}.${k}"> <span>${esc(label)}</span><small>+${pts}</small></label>`).join("")}
+    </div>`).join("");
+  }
+
+  function updateScoreOut(fromBoxes) {
+    const set = fromBoxes ? new Set([...form.querySelectorAll(".ck:checked")].map(c => c.dataset.ck)) : getChecks();
+    if (fromBoxes) form.elements.checks.value = [...set].join(",");
+    form.querySelectorAll(".ck").forEach(c => { c.checked = set.has(c.dataset.ck); });
+    const useChecks = set.size > 0 || fromBoxes || !editingId;
+    let total = 0; const weak = [];
+    AREAS.forEach(a => {
+      let v;
+      if (useChecks) { v = 1 + CHECKS[a].items.reduce((t, [k, , pts]) => t + (set.has(a + "." + k) ? pts : 0), 0); form.elements[a].value = v; }
+      else v = Number(form.elements[a].value) || 3;
+      total += v;
+      if (v <= 2) weak.push(a);
+      form.querySelector(`[data-areascore="${a}"]`).textContent = v;
+      form.querySelector(`[data-areabar="${a}"]`).style.width = (v / 5 * 100) + "%";
+    });
+    const cls = total >= 15 ? "hi" : total >= 11 ? "mid" : "lo";
+    const label = total >= 15 ? "Make it this week ✅" : total >= 11 ? "Keep for later 🟡" : "Skip it ❌";
+    const tips = [];
+    if (!useChecks) tips.push("Pre-scored. Tick the boxes below to check it yourself.");
+    if (useChecks && set.size === 0) tips.push("Tick what's true about this tool. The score fills in as you go.");
+    if (useChecks && set.size && weak.includes("money") && !weak.includes("wow")) tips.push("Weak on money, but if it looks great, make it a \"Free viral tool\" video for followers.");
+    if (useChecks && set.size && weak.includes("wow")) tips.push("Hard to show in 5 seconds. Videos like this rarely go viral.");
+    if (useChecks && set.size && weak.includes("india")) tips.push("Weak for Indian viewers. Look for a free plan or Hindi support.");
+    if (useChecks && set.size && weak.includes("demand") && total >= 11) tips.push("Few people know it yet. Great for a \"new tool\" video, if you're early.");
+    const v = $("#verdict"); v.className = "verdict " + cls;
+    v.innerHTML = `<div class="big">${total}/20 · ${label}</div>${tips.map(t => `<div class="why">${esc(t)}</div>`).join("")}`;
+    // helpful default: suggest the video type from the money score
+    if (fromBoxes && useChecks && !editingId) form.elements.type.value = Number(form.elements.money.value) <= 2 ? TYPES[1] : TYPES[0];
+  }
+
+  function openEditor(id) {
+    editingId = id || null;
+    const i = id ? ideas.find(x => x.id === id) : normalize({ type: TYPES[0], affiliate: AFFILIATE[1] });
+    $("#dlgTitle").textContent = id ? "Edit idea" : "Check a new tool";
+    $("#btnDelete").style.visibility = id ? "visible" : "hidden";
+    FIELDS.forEach(f => {
+      const el = form.elements[f]; if (!el) return;
+      if (el.type === "checkbox") el.checked = !!i[f]; else el.value = i[f] ?? "";
+    });
+    updateScoreOut(false);
+    $("#dlg").showModal();
+  }
+
+  form.addEventListener("change", e => { if (e.target.classList.contains("ck")) updateScoreOut(true); });
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    if (!form.reportValidity()) return;
+    const base = editingId ? ideas.find(x => x.id === editingId) : normalize({});
+    const o = Object.assign({}, base);
+    FIELDS.forEach(f => { const el = form.elements[f]; if (!el) return; o[f] = el.type === "checkbox" ? el.checked : el.value; });
+    if (o.status === "Posted" && !o.postDate) o.postDate = todayStr();
+    upsert(normalize(o));
+    $("#dlg").close();
+    toast("Saved");
+  });
+  $("#btnCancel").onclick = () => $("#dlg").close();
+  $("#btnDelete").onclick = () => { if (editingId && confirm("Delete this idea?")) { remove(editingId); $("#dlg").close(); toast("Deleted"); } };
+
+  // ---------- events ----------
+  $("#tabs").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x === b));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "p-" + b.dataset.tab));
+  });
+  $("#btnAdd").onclick = () => openEditor();
+  ["#q", "#fStatus", "#fSort"].forEach(s => $(s).addEventListener("input", renderIdeas));
+
+  document.addEventListener("click", e => {
+    const ed = e.target.closest("[data-edit]"); if (ed) openEditor(ed.dataset.edit);
+    const ps = e.target.closest("[data-posted]");
+    if (ps) {
+      const i = ideas.find(x => x.id === ps.dataset.posted);
+      if (i) {
+        upsert(Object.assign({}, i, { status: "Posted", ig: true, yt: true, fb: true, postDate: i.postDate || todayStr() }));
+        logPosts(i, nowLocal(), PLATFORMS);
+        toast("Nice! Posted on all 3 and logged the time");
+      }
+    }
+    const act = e.target.closest("[data-act]");
+    if (act) ({ holiday: () => $("#btnHoliday").click(), starter: () => $("#btnStarter").click(), new: () => openEditor(), auto: () => $("#btnAuto").click() })[act.dataset.act]();
+  });
+  document.addEventListener("change", e => {
+    const st = e.target.closest("[data-status]");
+    if (st) {
+      const i = Object.assign({}, ideas.find(x => x.id === st.dataset.status), { status: st.value });
+      if (i.status === "Posted" && !i.postDate) i.postDate = todayStr();
+      upsert(i); toast(`Status: ${i.status}`);
+    }
+    const pk = e.target.closest("[data-pick]");
+    if (pk) { pk.checked ? picked.add(pk.dataset.pick) : picked.delete(pk.dataset.pick); renderPrompt(); }
+  });
+
+  $("#btnCopy").onclick = async () => {
+    const text = $("#prompt").textContent;
+    if (!picked.size) return toast("Tick at least one idea");
+    try { await navigator.clipboard.writeText(text); toast("Copied – paste it into Claude"); }
+    catch { const r = document.createRange(); r.selectNodeContents($("#prompt")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Selected – press copy"); }
+  };
+  $("#btnMarkSent").onclick = () => {
+    if (!picked.size) return toast("Tick at least one idea");
+    [...picked].forEach(id => { const i = ideas.find(x => x.id === id); if (i) upsert(Object.assign({}, i, { status: "Sent to Claude" })); });
+    picked.clear(); render(); toast("Marked as Sent to Claude");
+  };
+
+  $("#btnAuto").onclick = () => {
+    const pool = ideas.filter(i => !i.postDate && ["Picked", "Sent to Claude", "Video ready"].includes(i.status))
+      .sort((a, b) => (b.status === "Video ready") - (a.status === "Video ready") || score(b) - score(a));
+    if (!pool.length) return toast("No undated Picked / Sent / Ready ideas");
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    let filled = 0;
+    for (let d = 0; d < (Number(cfg.days) || 14) && pool.length; d++) {
+      const day = new Date(start); day.setDate(start.getDate() + d);
+      const key = ymd(day);
+      if (ideas.some(i => i.postDate === key && i.status !== "Dropped")) continue;
+      const next = pool.shift();
+      upsert(Object.assign({}, next, { postDate: key })); filled++;
+    }
+    toast(`Scheduled ${filled} video${filled === 1 ? "" : "s"}`);
+  };
+
+  // ---------- settings ----------
+  const fs = $("#formSettings");
+  $("#btnSettings").onclick = () => {
+    fs.testTimes.value = cfg.testTimes || ""; fs.checkHours.value = cfg.checkHours || 24; fs.rotate.checked = !!cfg.rotate; fs.channel.value = cfg.channel || ""; fs.url.value = cfg.url; fs.token.value = cfg.token; fs.postTime.value = cfg.postTime; fs.days.value = cfg.days;
+    $("#dlgSettings").showModal();
+  };
+  $("#btnSetCancel").onclick = () => $("#dlgSettings").close();
+  fs.addEventListener("submit", e => {
+    e.preventDefault();
+    const wasConnected = connected();
+    cfg = { testTimes: fs.testTimes.value.trim(), checkHours: Math.min(168, Math.max(1, Number(fs.checkHours.value) || 24)), rotate: fs.rotate.checked, channel: fs.channel.value.trim(), url: fs.url.value.trim(), token: fs.token.value.trim(), postTime: fs.postTime.value || "19:30", days: Math.min(42, Math.max(7, Number(fs.days.value) || 14)) };
+    store.set(LS_CFG, cfg);
+    $("#dlgSettings").close();
+    if (connected() && !wasConnected && ideas.length) {
+      // first connection: push ideas made locally so nothing is lost
+      ideas.forEach(i => queue.push({ action: "upsert", payload: { row: i } }));
+      posts.forEach(r => queue.push({ action: "upsertPost", payload: { row: r } }));
+      store.set(LS_QUEUE, queue);
+    }
+    render(); loadRemote(); toast("Settings saved");
+  });
+
+  $("#btnExport").onclick = () => {
+    const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const csv = [FIELDS.join(",")].concat(ideas.map(i => FIELDS.map(f => q(i[f])).join(","))).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "ai-tools-ideas.csv"; a.click();
+  };
+
+  $("#btnStarter").onclick = () => {
+    const S = [
+      ["InVideo", "https://invideo.io", "This AI makes a full YouTube video from one line of text", TYPES[0], "creators, small businesses", AFFILIATE[1], 4, 5, 4, 5],
+      ["InVideo", "https://invideo.io", "Your shop's Instagram ad in 2 minutes, no editing", TYPES[0], "shop owners", AFFILIATE[1], 4, 4, 5, 5],
+      ["ElevenLabs", "https://elevenlabs.io", "AI voiceover in Hindi that sounds like a real person", TYPES[0], "creators, teachers", AFFILIATE[1], 4, 5, 5, 4],
+      ["Gamma", "https://gamma.app", "10-slide college presentation in 60 seconds", TYPES[0], "students", AFFILIATE[1], 5, 5, 4, 3],
+      ["Gamma", "https://gamma.app", "A website for your business in 1 minute, no coding", TYPES[0], "small businesses", AFFILIATE[1], 4, 4, 4, 4],
+      ["HeyGen", "https://heygen.com", "An AI avatar that talks about your product for you", TYPES[0], "small businesses", AFFILIATE[1], 4, 5, 3, 4],
+      ["NotebookLM", "https://notebooklm.google.com", "Turn any PDF into a podcast you can listen to, free", TYPES[1], "students", AFFILIATE[0], 5, 5, 5, 1],
+      ["ElevenLabs vs free TTS", "", "Free vs paid AI voice: can you hear the difference?", TYPES[2], "creators", AFFILIATE[1], 3, 4, 4, 4],
+      ["5 tools list", "", "5 AI tools every shop owner should use in 2027", TYPES[3], "shop owners", AFFILIATE[1], 4, 3, 5, 4],
+      ["3 tools list", "", "3 free AI tools that make exam prep 2x faster", TYPES[3], "students", AFFILIATE[0], 5, 3, 5, 2]
+    ];
+    S.forEach(([tool, toolUrl, hook, type, audience, affiliate, demand, wow, india, money]) =>
+      upsert(normalize({ tool, toolUrl, hook, type, audience, affiliate, demand, wow, india, money, status: "Idea" })));
+    $("#dlgSettings").close();
+    toast("Added 10 starter ideas");
+  };
+
+  $("#btnHoliday").onclick = () => {
+    const A = TYPES[0], V = TYPES[1], C = TYPES[2], L = TYPES[3];
+    const IV = "https://invideo.io", EL = "https://elevenlabs.io", GA = "https://gamma.app";
+    // [date, tool, url, hook, type, audience, affiliate?]
+    const H = [
+      ["2026-12-14", "InVideo", IV, "This AI makes a full YouTube video from one line of text", A, "creators, small businesses", 1],
+      ["2026-12-15", "ElevenLabs", EL, "Santa's voice message for your kids, in Hindi", A, "parents", 1],
+      ["2026-12-16", "Gamma", GA, "A Christmas party invite website in 1 minute", A, "everyone", 1],
+      ["2026-12-17", "NotebookLM", "https://notebooklm.google.com", "Turn any PDF into a podcast, free", V, "students", 0],
+      ["2026-12-18", "InVideo", IV, "Your shop's Christmas sale ad in 2 minutes", A, "shop owners", 1],
+      ["2026-12-19", "3 free tools", "", "3 free AI tools to make Christmas cards", L, "everyone", 0],
+      ["2026-12-20", "ElevenLabs (music)", EL, "Make your own Christmas song with AI", A, "creators", 1],
+      ["2026-12-21", "ElevenLabs vs free voices", EL, "Free vs paid AI voice: can you hear the difference?", C, "creators", 1],
+      ["2026-12-22", "InVideo", IV, "A personal Christmas video for every customer", A, "shop owners", 1],
+      ["2026-12-23", "Gamma", GA, "Office Christmas party slides in 60 seconds", A, "office workers", 1],
+      ["2026-12-24", "3 tools", "", "Last-minute Christmas: 3 AI tools for cards, wishes and gifts", L, "everyone", 0],
+      ["2026-12-25", "Free image tool", "", "Put yourself in a Christmas photo with AI, free", V, "everyone", 0],
+      ["2026-12-26", "InVideo", IV, "Turn your 2026 photos into a year-recap video", A, "everyone", 1],
+      ["2026-12-27", "5 tools", "", "5 AI tools that blew up in 2026", L, "everyone", 0],
+      ["2026-12-28", "ElevenLabs", EL, "Send a New Year wish in 5 languages, in your own voice", A, "everyone", 1],
+      ["2026-12-29", "Gamma", GA, "Your 2027 goals as a beautiful plan in 60 seconds", A, "students, professionals", 1],
+      ["2026-12-30", "InVideo", IV, "Your shop's New Year offer ad in 2 minutes", A, "shop owners", 1],
+      ["2026-12-31", "Free tools", "", "A New Year greeting card with AI in 1 minute, free", V, "everyone", 0],
+      ["2027-01-01", "3 tools", "", "3 AI tools to learn a new skill in 2027", L, "students, professionals", 0],
+      ["2027-01-02", "Gamma", GA, "A website for your business in 1 minute, no coding", A, "small businesses", 1],
+      ["2027-01-03", "InVideo vs others", IV, "Free vs paid: which AI video tool is worth it in 2027?", C, "creators", 1],
+      ["2027-01-04", "5 tools", "", "5 AI tools every shop owner should use in 2027", L, "shop owners", 1]
+    ];
+    let added = 0;
+    H.forEach(([postDate, tool, toolUrl, hook, type, audience, aff]) => {
+      if (ideas.some(i => i.hook === hook)) return; // don't add twice
+      upsert(normalize({ postDate, tool, toolUrl, hook, type, audience, affiliate: aff ? AFFILIATE[1] : AFFILIATE[0],
+        demand: 4, wow: 4, india: 4, money: aff ? 4 : 2, status: "Picked", notes: "Holiday calendar" }));
+      added++;
+    });
+    $("#dlgSettings").close();
+    toast(added ? `Added ${added} holiday videos with dates` : "Holiday calendar already added");
+  };
+
+  // ---------- timing: post log, 24h cutoff, best-time analysis ----------
+  const z2 = n => String(n).padStart(2, "0");
+  const localStr = d => `${ymd(d)}T${z2(d.getHours())}:${z2(d.getMinutes())}`;
+  const nowLocal = () => localStr(new Date());
+  const parseLocal = s => { const [d, t] = String(s).split("T"); if (!d || !t) return null; const [Y, M, D] = d.split("-").map(Number); const [h, m] = t.split(":").map(Number); return new Date(Y, M - 1, D, h, m); };
+  const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const measured = p => p.views !== "" && p.views !== null && p.views !== undefined;
+  const dueAt = p => { const d = parseLocal(p.postedAt); return d ? new Date(d.getTime() + (Number(cfg.checkHours) || 24) * 3600000) : null; };
+  const median = a => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
+  const whenStr = d => d.toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+  function slotOf(p) {
+    const d = parseLocal(p.postedAt); if (!d) return "?";
+    const mins = d.getHours() * 60 + d.getMinutes();
+    let best = null, diff = 1e9;
+    parseTimes().forEach(t => { const [h, m] = t.split(":").map(Number); const x = Math.abs(h * 60 + m - mins); if (x < diff) { diff = x; best = t; } });
+    if (best && diff <= 75) return best;
+    const w = Math.floor(d.getHours() / 3) * 3;
+    return `${z2(w)}:00–${z2(w + 3)}:00`;
+  }
+
+  function logPosts(idea, at, platforms) {
+    platforms.forEach(pl => upsertPost(normalizePost({ ideaId: idea ? idea.id : "", tool: idea ? idea.tool : "", hook: idea ? idea.hook : "", platform: pl, postedAt: at })));
+  }
+
+  function renderTiming() {
+    if (!$("#expBox")) return;
+    const slots = parseTimes();
+    const todaySlot = postTimeFor(new Date());
+    const ch = Number(cfg.checkHours) || 24;
+    $("#cutLbl").textContent = `${ch} hours after posting`;
+
+    // experiment status: measured posts per slot
+    const m = posts.filter(measured);
+    const per = {}; slots.forEach(t => per[t] = 0); m.forEach(p => { const s = slotOf(p); if (s in per) per[s]++; });
+    const target = 5 * PLATFORMS.length; // 5 posts per slot on each platform
+    $("#expBox").innerHTML = cfg.rotate && slots.length ? `
+      <p class="note" style="margin:0">Each day uses the next test time in turn, so every time gets tried on different weekdays. After about 3–4 weeks (at least 5 measured posts per time on each platform) the best time becomes clear. Then switch off rotation in Settings and post at the winner, testing a new time about once a week.</p>
+      <div class="row" style="margin-top:6px"><b>Today's test time: ${esc(fmtTime(todaySlot))}</b></div>
+      <div class="slotchips">${slots.map(t => `<span class="slotchip ${t === todaySlot ? "on" : ""}">${esc(fmtTime(t))} · ${per[t]}/${target} measured</span>`).join("")}</div>`
+      : `<p class="note" style="margin:0">Experiment is off: you post at ${esc(fmtTime(cfg.postTime || "19:30"))} every day. Turn on "Rotate test times" in Settings to compare times.</p>`;
+
+    // idea picker for manual log
+    const sel = $("#logIdea"), keep = sel.value;
+    const opts = ideas.filter(i => i.status !== "Dropped").sort((a, b) => (b.postDate || "").localeCompare(a.postDate || ""));
+    sel.innerHTML = `<option value="">— which video? —</option>` + opts.map(i => `<option value="${esc(i.id)}">${esc((i.postDate ? i.postDate.slice(5) + " · " : "") + i.tool + ": " + i.hook)}</option>`).join("");
+    sel.value = keep;
+    if (!$("#logAt").value) $("#logAt").value = nowLocal();
+
+    // waiting + due lists
+    const now = new Date();
+    const open = posts.filter(p => !measured(p)).sort((a, b) => a.postedAt.localeCompare(b.postedAt));
+    $("#dueList").innerHTML = open.length ? open.map(p => {
+      const due = dueAt(p), isDue = due && now >= due;
+      return `<div class="duecard ${isDue ? "due" : ""}">
+        <div><b>${esc(p.platform)}</b> · ${esc(p.tool)}: ${esc(p.hook)}<br>
+        <span class="note">Posted ${p.postedAt ? esc(whenStr(parseLocal(p.postedAt))) : "?"} · ${isDue ? "<b>Check now</b>" : `check at ${esc(whenStr(due))}`}</span></div>
+        ${isDue ? `<div class="row">${["views", "likes", "comments", "shares", "saves", "follows"].map(f => `<label>${f === "follows" ? "new followers" : f}<input class="numin" type="number" min="0" data-pf="${f}" data-pid="${esc(p.id)}"></label>`).join("")}
+          <button class="btn primary small" data-savepost="${esc(p.id)}">Save</button></div>` : ""}
+      </div>`;
+    }).join("") : `<div class="note">Nothing waiting. Posts appear here after you log them.</div>`;
+
+    // analysis
+    const plat = $("#anPlat").value;
+    const data = m.filter(p => !plat || p.platform === plat);
+    const groups = {};
+    data.forEach(p => { const s = slotOf(p); (groups[s] = groups[s] || []).push(p); });
+    const rows = Object.entries(groups).map(([slot, ps]) => {
+      const views = ps.map(p => p.views);
+      const eng = ps.reduce((a, p) => a + (+p.likes || 0) + (+p.comments || 0) + (+p.shares || 0) + (+p.saves || 0), 0);
+      const tv = views.reduce((a, b) => a + b, 0);
+      return { slot, n: ps.length, med: median(views), fol: ps.reduce((a, p) => a + (+p.follows || 0), 0) / ps.length, eng: tv ? eng / tv * 100 : 0 };
+    }).sort((a, b) => a.slot.localeCompare(b.slot));
+    const maxMed = Math.max(1, ...rows.map(r => r.med));
+    const ok = rows.filter(r => r.n >= 3).sort((a, b) => b.med - a.med);
+    const need = slots.map(t => ({ t, n: (groups[t] || []).length })).filter(x => x.n < 3);
+    let best = "";
+    if (!data.length) best = `<div class="bestbox wait">No measured posts yet${plat ? " on " + esc(plat) : ""}. Log your posts and fill in the ${ch}-hour numbers. Results start showing after a few days.</div>`;
+    else if (!ok.length) best = `<div class="bestbox wait">Too early to call. Each time needs at least 3 measured posts${plat ? " on " + esc(plat) : ""}.${need.length ? " Still needed: " + need.map(x => `${fmtTime(x.t)} (${3 - x.n} more)`).join(", ") + "." : ""}</div>`;
+    else {
+      const w = ok[0], second = ok[1];
+      const lift = second && second.med ? Math.round((w.med / second.med - 1) * 100) : null;
+      best = `<div class="bestbox">Best so far${plat ? " on " + esc(plat) : ""}: ${esc(/^\d\d:\d\d$/.test(w.slot) ? fmtTime(w.slot) : w.slot)} – typical ${fmt(w.med)} views in ${ch}h${lift !== null ? `, ${lift}% more than the next best` : ""} (${w.n} posts).${ok.length < 2 ? " Keep testing: only one time has enough data." : lift !== null && lift < 15 ? " The gap is small – keep testing before deciding." : ""}</div>`;
+    }
+    const wk = {}; data.forEach(p => { const d = parseLocal(p.postedAt); if (d) (wk[d.getDay()] = wk[d.getDay()] || []).push(p.views); });
+    $("#analysis").innerHTML = best + (rows.length ? `
+      <div class="tablewrap"><table>
+        <tr><th>Posting time</th><th class="num">Posts</th><th class="num">Typical views (${ch}h)</th><th style="width:30%"></th><th class="num">New followers / post</th><th class="num">Engagement</th></tr>
+        ${rows.map(r => `<tr><td>${esc(/^\d\d:\d\d$/.test(r.slot) ? fmtTime(r.slot) : r.slot)}</td><td class="num">${r.n}${r.n < 3 ? " <span class='note'>(few)</span>" : ""}</td><td class="num">${fmt(r.med)}</td><td><div class="hbar" style="width:${r.med / maxMed * 100}%"></div></td><td class="num">${r.fol.toFixed(1)}</td><td class="num">${r.eng.toFixed(1)}%</td></tr>`).join("")}
+      </table></div>
+      <p class="note">"Typical views" is the median: one viral video can't fake the result. Engagement = (likes + comments + shares + saves) ÷ views.</p>
+      ${Object.keys(wk).length ? `<div class="tablewrap"><table><tr><th>Day</th>${[1, 2, 3, 4, 5, 6, 0].map(d => `<th class="num">${WEEKDAYS[d]}</th>`).join("")}</tr>
+        <tr><td>Typical views</td>${[1, 2, 3, 4, 5, 6, 0].map(d => `<td class="num">${wk[d] ? fmt(median(wk[d])) + `<br><span class="note">${wk[d].length} post${wk[d].length > 1 ? "s" : ""}</span>` : "–"}</td>`).join("")}</tr></table></div>` : ""}` : "");
+
+    // full log
+    const all = posts.slice().sort((a, b) => b.postedAt.localeCompare(a.postedAt));
+    $("#logTable").innerHTML = `<tr><th>Posted at</th><th>Platform</th><th>Video</th><th class="num">Views</th><th class="num">Followers</th><th></th></tr>` +
+      (all.length ? all.slice(0, 40).map(p => `<tr>
+        <td><input type="datetime-local" value="${esc(p.postedAt)}" data-pat="${esc(p.id)}"></td>
+        <td>${esc(p.platform)}</td><td>${esc(p.tool)}: ${esc(p.hook)}</td>
+        <td class="num"><input class="numin" type="number" min="0" value="${esc(p.views)}" data-edf="views" data-eid="${esc(p.id)}"></td>
+        <td class="num"><input class="numin" type="number" min="0" value="${esc(p.follows)}" data-edf="follows" data-eid="${esc(p.id)}"></td>
+        <td><button class="btn small danger" data-delpost="${esc(p.id)}">✕</button></td></tr>`).join("")
+        : `<tr><td colspan="6" class="note">No posts logged yet.</td></tr>`) +
+      (all.length > 40 ? `<tr><td colspan="6" class="note">Showing the latest 40 of ${all.length}. Everything is kept in your Google Sheet's "Posts" tab.</td></tr>` : "");
+  }
+
+  $("#btnLog").onclick = () => {
+    const idea = ideas.find(i => i.id === $("#logIdea").value);
+    if (!idea) return toast("Choose which video you posted");
+    const at = $("#logAt").value; if (!at) return toast("Set the posting time");
+    const pls = [["#logIG", "Instagram"], ["#logYT", "YouTube"], ["#logFB", "Facebook"]].filter(([s]) => $(s).checked).map(([, n]) => n);
+    if (!pls.length) return toast("Tick at least one platform");
+    logPosts(idea, at, pls);
+    if (idea.status !== "Posted") upsert(Object.assign({}, idea, { status: "Posted", postDate: at.slice(0, 10), ig: idea.ig || pls.includes("Instagram"), yt: idea.yt || pls.includes("YouTube"), fb: idea.fb || pls.includes("Facebook") }));
+    $("#logAt").value = ""; $("#logIdea").value = ""; renderTiming();
+    toast(`Logged on ${pls.length} platform${pls.length > 1 ? "s" : ""}`);
+  };
+  $("#anPlat").addEventListener("change", renderTiming);
+
+  document.addEventListener("click", e => {
+    const sv = e.target.closest("[data-savepost]");
+    if (sv) {
+      const p = Object.assign({}, posts.find(x => x.id === sv.dataset.savepost));
+      document.querySelectorAll(`[data-pid="${CSS.escape(p.id)}"]`).forEach(inp => { p[inp.dataset.pf] = inp.value === "" ? (inp.dataset.pf === "views" ? "" : 0) : Number(inp.value); });
+      if (!measured(p)) return toast("Enter at least the views");
+      upsertPost(p);
+      // also add to the video's total views on the Results tab
+      const idea = ideas.find(i => i.id === p.ideaId);
+      if (idea) upsert(Object.assign({}, idea, { views: (Number(idea.views) || 0) + Number(p.views) }));
+      toast("Saved");
+    }
+    const dl = e.target.closest("[data-delpost]");
+    if (dl && confirm("Delete this log entry?")) removePost(dl.dataset.delpost);
+  });
+  document.addEventListener("change", e => {
+    const pa = e.target.closest("[data-pat]");
+    if (pa) { const p = posts.find(x => x.id === pa.dataset.pat); if (p && pa.value) upsertPost(Object.assign({}, p, { postedAt: pa.value })); }
+    const ef = e.target.closest("[data-edf]");
+    if (ef) { const p = posts.find(x => x.id === ef.dataset.eid); if (p) upsertPost(Object.assign({}, p, { [ef.dataset.edf]: ef.value === "" ? "" : Number(ef.value) })); }
+  });
+
+  $("#btnCopyTiming").onclick = async () => {
+    const m = posts.filter(measured);
+    if (!m.length) return toast("No measured posts yet");
+    const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const csv = ["platform,postedAt,weekday,timeSlot,views,likes,comments,shares,saves,newFollowers,video"]
+      .concat(m.sort((a, b) => a.postedAt.localeCompare(b.postedAt)).map(p => [p.platform, p.postedAt, WEEKDAYS[parseLocal(p.postedAt).getDay()], slotOf(p), p.views, p.likes, p.comments, p.shares, p.saves, p.follows, q(p.tool + ": " + p.hook)].join(","))).join("\n");
+    const text = `Analyse my posting times and tell me the best time to post on each platform (Instagram, YouTube, Facebook), whether weekdays differ, and what to test next.
+Channel: ${cfg.channel || "my AI-tools channel"} (Hinglish, India, IST). Test times rotated: ${parseTimes().join(", ") || "none"}. All numbers were taken ${Number(cfg.checkHours) || 24} hours after posting.
+
+${csv}`;
+    try { await navigator.clipboard.writeText(text); toast("Copied – paste it into Claude"); }
+    catch { prompt("Copy this and paste it into Claude:", text); }
+  };
+
+  // ---------- init ----------
+  fillSelect($("#fStatus"), STATUSES, true);
+  fillSelect(form.elements.type, TYPES);
+  fillSelect(form.elements.affiliate, AFFILIATE);
+  fillSelect(form.elements.status, STATUSES);
+  buildChecker();
+  form.elements.source.innerHTML = `<option value="">— choose —</option>` + SOURCES.map(o => `<option>${esc(o)}</option>`).join("");
+
+  // ---------- weekly idea-hunt checklist ----------
+  const LS_HUNT = "ait_hunt";
+  const weekKey = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay()); return ymd(d); }; // week starts Sunday
+  function loadHunt() { const h = store.get(LS_HUNT, {}); return h.week === weekKey() ? h : { week: weekKey(), done: [] }; }
+  function renderHunt() {
+    const h = loadHunt();
+    const boxes = document.querySelectorAll("[data-check]");
+    boxes.forEach(b => { b.checked = h.done.includes(b.dataset.check); });
+    $("#progNum").textContent = h.done.length;
+    $("#progTot").textContent = boxes.length;
+    $("#weekLbl").textContent = "week of " + new Date(h.week + "T00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  }
+  document.addEventListener("change", e => {
+    const c = e.target.closest("[data-check]"); if (!c) return;
+    const h = loadHunt();
+    h.done = h.done.filter(k => k !== c.dataset.check);
+    if (c.checked) h.done.push(c.dataset.check);
+    store.set(LS_HUNT, h); renderHunt();
+  });
+  renderHunt();
+  render();
+  loadRemote();
+})();
+</script>
+</body>
+</html>
