@@ -46,6 +46,36 @@
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .empty { text-align: center; color: var(--muted); padding: 40px 16px; background: var(--card); border: 1px dashed var(--line); border-radius: var(--radius); }
   .days { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .monthbar { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
+  .monthbar h2 { margin: 0; font-size: 18px; min-width: 170px; text-align: center; }
+  .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .wkhead { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; font-size: 12px; color: var(--muted); font-weight: 600; text-align: center; margin-bottom: 4px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px; min-height: 120px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; min-width: 0; }
+  .tile.blank { background: transparent; border: 0; }
+  .tile.past { opacity: .55; }
+  .tile.today { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); opacity: 1; }
+  .tile .th { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+  .tile .num { font-size: 17px; font-weight: 800; }
+  .tile .wd { display: none; color: var(--muted); }
+  .tile .tbadge { font-size: 10px; background: var(--accent); color: #fff; border-radius: 99px; padding: 1px 7px; font-weight: 700; }
+  .tile .tk { color: var(--warn); }
+  .tile .fest { padding: 2px 6px; font-size: 11px; }
+  .tile .mp { border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 6px 6px 0; padding: 4px 6px; cursor: pointer; }
+  .tile .mp.done { border-left-color: var(--good); background: var(--good-soft); }
+  .tile .mp b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tile .mp .hk { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink); }
+  .tile .mp .st { font-size: 10px; color: var(--muted); }
+  .tile .add { margin-top: auto; font-size: 11px; padding: 3px 6px; }
+  @media (max-width: 860px) {
+    .month { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    .wkhead, .tile.blank { display: none; }
+    .tile .wd { display: inline; }
+    .tile.past { min-height: 0; }
+  }
+  details.fold > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > summary::after { content: "▾ show"; font-size: 12px; color: var(--accent); font-weight: 600; white-space: nowrap; }
+  details.fold[open] > summary::after { content: "▴ hide"; }
   .day { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; min-height: 120px; display: flex; flex-direction: column; gap: 6px; }
   .day.today { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
   .day h3 { margin: 0; font-size: 14px; }
@@ -264,7 +294,14 @@
       <span class="note">Fills each empty day with your best-scoring idea that has no post date yet (Picked, Sent to Claude or Video ready). Posting time: <b id="postTimeLbl"></b>.</span>
     </div>
     <div id="festUpcoming"></div>
-    <div id="days" class="days"></div>
+    <div class="monthbar">
+      <button class="btn small" id="mPrev" aria-label="Previous month">‹</button>
+      <h2 id="mTitle"></h2>
+      <button class="btn small" id="mNext" aria-label="Next month">›</button>
+      <button class="btn small" id="mToday">Today</button>
+    </div>
+    <div class="wkhead"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+    <div id="days" class="month"></div>
     <details class="step" style="margin-top:14px">
       <summary style="cursor:pointer;font-weight:600">📅 All Indian holidays and festivals, Dec 2026 – Dec 2027</summary>
       <p class="note">From the Government of India's 2027 holiday list (DoPT, 16 July 2026) plus popular special days. Eid, Bakrid, Muharram and Milad-un-Nabi depend on the moon and can move by a day. Post festival videos 3–7 days before the day, when people search for them.</p>
@@ -391,7 +428,7 @@
     <label>Access code<input name="token" placeholder="the code you wrote in Code.gs"></label>
     <div class="grid2">
       <label>Daily posting time<input type="time" name="postTime"></label>
-      <label>Days shown in Schedule<input type="number" min="7" max="42" name="days"></label>
+      <label>Auto-fill looks ahead (days)<input type="number" min="7" max="42" name="days"></label>
     </div>
     <div class="grid2">
       <label>Test times to rotate (24-hour, comma separated)<input name="testTimes" placeholder="12:30, 17:30, 19:30, 21:30"></label>
@@ -649,6 +686,7 @@
     ["2027-12-31", "New Year's Eve", "S", "New Year 2028 greeting card with AI"]
   ];
   const KIND = { G: "National holiday", R: "Optional holiday", S: "Special day" };
+  let festOpen = false;
   const festOn = key => FESTIVALS.filter(f => f[0] === key);
   const dayLabel = key => { const [Y, M, D] = key.split("-").map(Number); return new Date(Y, M - 1, D).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }); };
   const addDays = (key, n) => { const [Y, M, D] = key.split("-").map(Number); const d = new Date(Y, M - 1, D); d.setDate(d.getDate() + n); return ymd(d); };
@@ -657,7 +695,10 @@
   function renderFestivals() {
     const t = todayStr(), until = addDays(t, 60);
     const up = FESTIVALS.filter(f => f[0] >= t && f[0] <= until);
-    $("#festUpcoming").innerHTML = `<div class="step" style="margin-bottom:12px"><h3>🎉 Festivals in the next 60 days</h3>
+    const nextF = up.find(f => !solemn(f));
+    const nextDays = nextF ? Math.round((new Date(nextF[0] + "T00:00") - new Date(t + "T00:00")) / 86400000) : 0;
+    $("#festUpcoming").innerHTML = `<details class="step fold" id="festFold" style="margin-bottom:12px" ${festOpen ? "open" : ""}>
+      <summary><span><b>🎉 Festivals in the next 60 days (${up.length})</b>${nextF ? `<br><span class="note">Next: ${esc(nextF[1])} ${nextDays === 0 ? "today" : `in ${nextDays} day${nextDays === 1 ? "" : "s"}`}</span>` : ""}</span></summary>
       ${up.length ? up.map(f => {
         const planned = ideas.some(i => String(i.notes || "").split("\n").some(l => l.trim() === "Festival: " + f[1]));
         const days = Math.round((new Date(f[0] + "T00:00") - new Date(t + "T00:00")) / 86400000);
@@ -665,7 +706,8 @@
           <span class="when">${esc(dayLabel(f[0]))} · in ${days} day${days === 1 ? "" : "s"}${solemn(f) ? "" : ` · post your video by ${esc(dayLabel(addDays(f[0], -3)).replace(/, \d{4}$/, ""))}`}</span><br>
           <span class="note">💡 ${esc(f[3])}</span></div>
           ${solemn(f) ? "" : planned ? `<span class="pill score-hi">Planned ✓</span>` : `<button class="btn small" data-festplan="${esc(f[0])}|${esc(f[1])}">+ Plan a video</button>`}</div>`;
-      }).join("") : `<div class="note">No festivals in the next 60 days.</div>`}</div>`;
+      }).join("") : `<div class="note">No festivals in the next 60 days.</div>`}</details>`;
+    $("#festFold").addEventListener("toggle", e => { festOpen = e.target.open; });
     $("#festTable").innerHTML = `<tr><th>Date</th><th>Holiday / festival</th><th>Type</th><th>Content idea</th></tr>` +
       FESTIVALS.map(f => `<tr style="${f[0] < t ? "opacity:.45" : ""}"><td style="white-space:nowrap">${esc(dayLabel(f[0]))}</td><td>${esc(f[1])}</td><td>${KIND[f[2]]}</td><td>${esc(f[3])}</td></tr>`).join("");
   }
@@ -722,31 +764,40 @@ Check each tool's current features and free plan before writing, and tell me if 
 ${lines.join("\n\n")}`;
   }
 
+  let calY = new Date().getFullYear(), calM = new Date().getMonth();
   function renderSchedule() {
     $("#postTimeLbl").textContent = cfg.rotate && parseTimes().length ? "rotating test times (see Timing tab)" : fmtTime(cfg.postTime || "19:30");
-    const start = new Date(); start.setHours(0, 0, 0, 0);
+    $("#mTitle").textContent = new Date(calY, calM, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+    const today = todayStr();
+    const first = new Date(calY, calM, 1), nDays = new Date(calY, calM + 1, 0).getDate();
     const out = [];
-    for (let d = 0; d < (Number(cfg.days) || 14); d++) {
-      const day = new Date(start); day.setDate(start.getDate() + d);
-      const key = ymd(day);
-      const dow = day.getDay();
+    for (let b = 0; b < first.getDay(); b++) out.push(`<div class="tile blank"></div>`);
+    for (let d = 1; d <= nDays; d++) {
+      const day = new Date(calY, calM, d), key = ymd(day), dow = day.getDay();
+      const isToday = key === today, past = key < today;
       const posts = ideas.filter(i => i.postDate === key && i.status !== "Dropped");
       const tasks = [];
-      if (dow === 0) tasks.push("Research + pick ideas + send to Claude (40 min)");
-      if (dow === 1) tasks.push("Download videos, record screen clips (20 min)");
-      if (dow === 6) tasks.push("Update results in tracker (15 min)");
-      tasks.push(`Post at ${fmtTime(postTimeFor(day))}${cfg.rotate && parseTimes().length ? " (test)" : ""} + log it + reply to comments (10 min)`);
-      out.push(`<div class="day ${d === 0 ? "today" : ""}">
-        <h3>${day.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}${d === 0 ? " · Today" : ""}</h3>
+      if (!past) {
+        if (dow === 0) tasks.push("📝 Research + send to Claude");
+        if (dow === 1) tasks.push("⬇ Download videos + clips");
+        if (dow === 6) tasks.push("📊 Update results");
+        tasks.push(`⏰ Post ${fmtTime(postTimeFor(day))}${cfg.rotate && parseTimes().length ? " (test)" : ""}`);
+      }
+      const soon = past ? [] : FESTIVALS.filter(f => f[2] === "G" && !solemn(f) && f[0] === addDays(key, 4));
+      out.push(`<div class="tile ${isToday ? "today" : ""} ${past ? "past" : ""}">
+        <div class="th"><span><span class="num">${d}</span> <span class="wd">${WEEKDAYS[dow]}</span></span>${isToday ? `<span class="tbadge">Today</span>` : ""}</div>
         ${festOn(key).map(f => `<div class="fest">🎉 ${esc(f[1])}</div>`).join("")}
-        ${FESTIVALS.filter(f => !solemn(f) && f[2] !== "S" ? f[0] === addDays(key, 4) && f[2] === "G" : false).map(f => `<div class="fest soon">⏳ ${esc(f[1])} in 4 days – festival video should go out now</div>`).join("")}
-        ${tasks.map(t => `<div class="task">${esc(t)}</div>`).join("")}
-        ${posts.length ? posts.map(p => `<div class="post ${p.status === "Posted" ? "done" : ""}"><b>${esc(p.tool)}</b> – ${esc(p.hook)}<br><span class="note">${esc(p.status)}</span> <button class="btn small" data-edit="${esc(p.id)}">Open</button></div>`).join("")
-          : `<div class="note">No video planned.</div><button class="btn small" data-adddate="${key}">+ Add a video for this day</button>`}
+        ${soon.map(f => `<div class="fest soon">⏳ ${esc(f[1])} in 4 days</div>`).join("")}
+        ${tasks.map(t => `<div class="tk">${esc(t)}</div>`).join("")}
+        ${posts.map(p => `<div class="mp ${p.status === "Posted" ? "done" : ""}" data-edit="${esc(p.id)}" title="${esc(p.tool + ": " + p.hook)}"><b>${esc(p.tool)}</b><span class="hk">${esc(p.hook)}</span><span class="st">${p.status === "Posted" ? "✔ Posted" : esc(p.status)}</span></div>`).join("")}
+        ${!posts.length && !past ? `<button class="btn small add" data-adddate="${key}">+ Add video</button>` : ""}
       </div>`);
     }
     $("#days").innerHTML = out.join("");
   }
+  $("#mPrev").onclick = () => { calM--; if (calM < 0) { calM = 11; calY--; } renderSchedule(); };
+  $("#mNext").onclick = () => { calM++; if (calM > 11) { calM = 0; calY++; } renderSchedule(); };
+  $("#mToday").onclick = () => { calY = new Date().getFullYear(); calM = new Date().getMonth(); renderSchedule(); };
 
   function renderStats() {
     const posted = ideas.filter(i => i.status === "Posted");
